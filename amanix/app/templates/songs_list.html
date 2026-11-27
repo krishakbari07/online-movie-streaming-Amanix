@@ -7,82 +7,84 @@
     <title>Amanix Song</title>
     <link rel="stylesheet" href="{% static 'css/navbar.css' %}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --yt-bg: #030303;
-            --yt-surface: #212121;
-            --yt-surface-hover: #3d3d3d;
-            --yt-text-primary: #ffffff;
-            --yt-text-secondary: #aaaaaa;
-            --yt-brand: #ff0000;
+            --yt-bg: #04060d;
+            --yt-surface: rgba(18, 24, 44, 0.88);
+            --yt-surface-hover: rgba(255, 255, 255, 0.14);
+            --yt-text-primary: #f8fafc;
+            --yt-text-secondary: #99a6c2;
+            --yt-brand: #f0cf85;
         }
         
         body {
             background-color: var(--yt-bg);
             color: var(--yt-text-primary);
-            font-family: 'Roboto', sans-serif;
+            font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif;
             margin: 0;
-            padding: 0;
             overflow-x: hidden;
-            padding-bottom: 72px; /* Space for bottom player */
+            padding-bottom: 84px; /* Space for bottom player */
         }
-        
-        /* Hide scrollbar for a cleaner look */
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: var(--yt-bg); }
-        ::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #888; }
         
         /* Header Search */
         .yt-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 15px 40px;
-            background: var(--yt-bg);
-            position: sticky;
-            top: 0;
-            z-index: 100;
+            padding: 16px 3vw;
+            margin: 18px 3vw 12px;
+            border-radius: 22px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(14, 17, 28, 0.72));
+            backdrop-filter: blur(24px) saturate(185%);
+            -webkit-backdrop-filter: blur(24px) saturate(185%);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 12px 35px rgba(0, 0, 0, 0.45);
+            position: relative;
+            z-index: 90;
         }
         .yt-search {
             position: relative;
             width: 50%;
-            max-width: 600px;
+            max-width: 540px;
         }
         .yt-search input {
             width: 100%;
-            background: #121212;
-            border: 1px solid #303030;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
             color: #fff;
-            padding: 10px 40px 10px 40px;
-            border-radius: 4px;
-            font-size: 16px;
+            padding: 10px 18px 10px 42px;
+            border-radius: 999px;
+            font-size: 0.94rem;
+            transition: all 0.25s ease;
         }
         .yt-search input:focus {
             outline: none;
-            border-color: #555;
+            border-color: #e50914;
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 20px rgba(229, 9, 20, 0.22);
         }
         .yt-search i.fa-search {
             position: absolute;
-            left: 15px;
+            left: 16px;
             top: 50%;
             transform: translateY(-50%);
-            color: #aaa;
+            color: #94a0b8;
         }
         .search-results-dropdown {
             position: absolute;
             top: 100%;
             left: 0;
             right: 0;
-            background: var(--yt-surface);
-            border-radius: 4px;
-            margin-top: 5px;
+            background: rgba(16, 19, 30, 0.96);
+            backdrop-filter: blur(28px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 18px;
+            margin-top: 8px;
             max-height: 400px;
             overflow-y: auto;
             z-index: 200;
             display: none;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.85);
         }
         .search-result-item {
             display: flex;
@@ -221,13 +223,15 @@
         /* ---------------- FULL PLAYER VIEW ---------------- */
         .full-player-view {
             display: block;
-            height: calc(100vh - 72px); /* Full screen minus bottom bar */
+            height: calc(100vh - 82px);
             padding: 0;
             position: fixed;
-            top: 100vh; left: 80px; right: 0; bottom: 72px; /* 80px assumes sidebar width */
-            background: var(--yt-bg);
+            top: 100vh; left: 98px; right: 0; bottom: 82px;
+            background: rgba(6, 8, 14, 0.92);
+            backdrop-filter: blur(40px) saturate(190%);
+            -webkit-backdrop-filter: blur(40px) saturate(190%);
             z-index: 150;
-            transition: top 0.5s cubic-bezier(0.25, 1, 0.5, 1), visibility 0.5s;
+            transition: top 0.5s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.5s;
             visibility: hidden;
             pointer-events: none;
         }
@@ -321,11 +325,17 @@
 
         /* ---------------- BOTTOM PLAYER ---------------- */
         .bottom-player {
-            position: fixed; bottom: 0; left: 80px; right: 0; height: 72px;
-            background: #212121; display: flex; align-items: center; padding: 0 30px;
+            position: fixed; bottom: 12px; left: 108px; right: 16px; height: 70px;
+            border-radius: 22px;
+            background: linear-gradient(135deg, rgba(24, 28, 42, 0.88), rgba(10, 12, 19, 0.94));
+            backdrop-filter: blur(28px) saturate(190%);
+            -webkit-backdrop-filter: blur(28px) saturate(190%);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            display: flex; align-items: center; padding: 0 24px;
             justify-content: space-between; z-index: 200;
-            box-shadow: 0 -4px 20px rgba(0,0,0,0.5);
-            transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 18px 45px rgba(0,0,0,0.75);
+            overflow: hidden;
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
         }
         /* Top Progress Bar */
         .progress-top-container {
@@ -376,8 +386,9 @@
 
 
         @media (max-width: 768px) {
-            body, .full-player-view, .bottom-player { left: 0; }
-            .yt-header { padding: 15px; top: 60px; flex-direction: column; gap: 15px; align-items: stretch; }
+            body, .full-player-view { left: 0; }
+            .bottom-player { left: 12px; right: 12px; bottom: 80px; border-radius: 20px; }
+            .yt-header { margin: 8px 12px 0; padding: 12px; flex-direction: column; gap: 12px; align-items: stretch; }
             .yt-nav-tabs { justify-content: center; }
             .yt-search { width: 100%; max-width: none; }
             .yt-header > div:last-child { display: none; } /* Hide spacer */
@@ -417,20 +428,19 @@
 
         /* Hero Header */
         .hero-header {
-            margin-bottom: 40px; 
-            background: linear-gradient(135deg, rgba(229, 9, 20, 0.2) 0%, rgba(10, 10, 20, 0.8) 50%, rgba(0,0,0,0) 100%); 
-            background-size: 200% 200%;
-            animation: gradientShift 10s ease infinite, floatHero 6s ease-in-out infinite;
-            padding: 40px 50px; 
-            border-radius: 24px; 
-            border: 1px solid rgba(229, 9, 20, 0.2); 
+            margin-bottom: 36px; 
+            background: linear-gradient(135deg, rgba(240, 207, 133, 0.16) 0%, rgba(18, 24, 44, 0.68) 55%, rgba(217, 56, 90, 0.14) 100%); 
+            padding: 36px 42px; 
+            border-radius: 30px; 
+            border: 1px solid rgba(255, 255, 255, 0.22); 
             display: flex; 
             align-items: center; 
-            gap: 40px; 
-            box-shadow: inset 0 0 80px rgba(0,0,0,0.5), 0 15px 30px rgba(0,0,0,0.4);
+            gap: 32px; 
+            box-shadow: inset 0 1.5px 1px rgba(255,255,255,0.38), 0 26px 65px rgba(0,0,0,0.6);
             position: relative;
             overflow: hidden;
-            backdrop-filter: blur(10px);
+            backdrop-filter: blur(32px) saturate(210%);
+            -webkit-backdrop-filter: blur(32px) saturate(210%);
         }
         .hero-header::before {
             content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
@@ -1053,6 +1063,26 @@
                         loadAndPlay(); // Triggers the auto-populate logic and re-renders queue
                     }
                 });
+            }
+
+            // Deep-link support from Spotlight / AI Concierge (?play=<id> or ?q=<title>)
+            const params = new URLSearchParams(window.location.search);
+            const playId = params.get('play');
+            const queryStr = params.get('q');
+            if (playId) {
+                playSong(playId);
+            } else if (queryStr) {
+                const searchInput = document.getElementById('songSearchInput');
+                if (searchInput) {
+                    searchInput.value = queryStr;
+                    searchInput.dispatchEvent(new Event('input'));
+                }
+                const match = (allSongs || []).find(s => (s.title || '').toLowerCase().includes(queryStr.toLowerCase()));
+                if (match && match.audio && match.audio !== 'none') {
+                    queue = [match];
+                    cIndex = 0;
+                    loadAndPlay();
+                }
             }
         });
         

@@ -1,133 +1,273 @@
-<!-- <?php 
-include('connection.php');
-session_start();
-$mail=$_SESSION['mail']; 
-$payid=$_GET['payment_id'];
-
-$_SESSION['membership_id']=$payid;
-
-$sql_u="SELECT * from member_registration where email='$mail'";
-$res1=mysqli_query($conn,$sql_u);
-    $rs=mysqli_fetch_array($res1);
-    $mail_id=$rs[3];
-    $member_id=$rs[0];
-
-    $sql_up="SELECT * from membership_plan where m_id=$payid";
-    $res=mysqli_query($conn,$sql_up);
-    $r=mysqli_fetch_array($res);
-    $p_idid=$r[0];
-    $pnm=$r[1];
-    $p_price=$r[2];
-    $dura=$r[3];
-
-    preg_match_all('/\d+/', $dura, $matches);
-    $numberCount = count($matches[0]);
-    if($numberCount==1){
-        $m_end_date=date('d-m-Y', strtotime('+'.$dura));
-    }
-    else{
-        $m_end_date=date('d-m-Y', strtotime('+1'.$dura));
-    }
-
-    $pay_date=date('d-m-Y');
-    
-
-    /////////////////////////// Insert Data  /////////////////////////////////////
-    if(isset($_POST['payment'])){
-        $c_num=$_POST['card-number'];
-        $ex_mm=$_POST['exp-month'];
-        $ex_yy=$_POST['exp-year'];
-        $cvv=$_POST['cvv'];
-        $c_name=$_POST['card-holder-name'];
-
-        $insert_record = mysqli_query($conn, "insert into `payment`(pay_date,membership_enddate,pay_method,pay_email,pay_price,cardholder_name,card_number,ex_month,ex_year,cvv_cvc,r_id,m_id) values('$pay_date','$m_end_date','Credit/Debit Card','$mail','$p_price','$c_name','$c_num','$ex_mm','$ex_yy','$cvv','$member_id','$p_idid')");
-        if ($insert_record) {
-            $_SESSION['pay']=true;
-            echo "<script>alert('Payment Successfull');</script>";
-            echo "<script>window.location.href='index.php';</script>";
-        } 
-         else {
-             echo "<script>alert('Some error occurred');</script>";
-         }
-    }
-
-?> -->
-{%load static%}
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="https://cdn.jsdelivr.net/npm/remixicon@4.3.0/fonts/remixicon.css" rel="stylesheet"/>
-    <link rel="stylesheet" href="{% static 'css/payment.css'%}">
-    {% comment %} <link rel="icon" type="Image/png" href="assets/icon/logo1.png"> {% endcomment %}
-    <title>Payment</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap">
+    <link rel="stylesheet" href="{% static 'css/liquid_glass.css' %}">
+    <title>Secure Checkout — Amanix</title>
+    <style>
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 36px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .checkout-shell {
+            width: 100%;
+            max-width: 1040px;
+            display: grid;
+            grid-template-columns: 1.25fr 0.9fr;
+            gap: 24px;
+            align-items: stretch;
+        }
+        .glass-panel-box {
+            border-radius: 30px;
+            padding: 34px;
+        }
+        .checkout-brand {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+        .checkout-brand img { height: 32px; }
+        .pay-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .pay-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #cbd5e1;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .pay-tab.active, .pay-tab:hover {
+            background: linear-gradient(135deg, rgba(240, 207, 133, 0.28), rgba(217, 56, 90, 0.2));
+            border-color: rgba(240, 207, 133, 0.55);
+            color: #fff;
+        }
+        .pay-tab img { height: 18px; filter: brightness(1.1); }
+        .form-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .form-row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .field-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #94a0b8;
+            margin-bottom: 8px;
+        }
+        .glass-field {
+            width: 100%;
+            padding: 13px 16px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            font-size: 0.98rem;
+            outline: none;
+            transition: all 0.25s ease;
+        }
+        .glass-field:focus {
+            border-color: #f0cf85;
+            background: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 0 20px rgba(240, 207, 133, 0.25);
+        }
+        .expiry-pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .live-card {
+            border-radius: 24px;
+            padding: 24px;
+            background: linear-gradient(135deg, rgba(240, 207, 133, 0.28), rgba(18, 24, 46, 0.82) 52%, rgba(217, 56, 90, 0.26));
+            backdrop-filter: blur(24px);
+            border: 1px solid rgba(240, 207, 133, 0.38);
+            box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.45), 0 24px 55px rgba(0, 0, 0, 0.68);
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+        .live-card-num {
+            font-family: ui-monospace, SFMono-Regular, monospace;
+            font-size: 1.32rem;
+            letter-spacing: 0.14em;
+            margin: 26px 0 20px;
+            color: #fff;
+        }
+        .live-card-bottom {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: #e2e8f0;
+            text-transform: uppercase;
+        }
+        .summary-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding: 18px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.92rem;
+            color: #cbd5e1;
+        }
+        .summary-total {
+            margin-top: 18px;
+            padding-top: 18px;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+        .summary-total span {
+            font-size: 2.1rem;
+            font-weight: 900;
+            color: #e6b86a;
+        }
+        .checkout-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 12px;
+        }
+        @media (max-width: 860px) {
+            .checkout-shell { grid-template-columns: 1fr; }
+        }
+    </style>
 </head>
 <body>
-    <div class="payment-container">
-        <div class="sidebar">
-            <div class="link">
-                <a href="#"><img src="{% static 'images/logo/payment/card-icon.png'%}" alt="card"><span>Credit/Debit Card</span></a>
-                <a href="#"><img src="{% static 'images/logo/payment/upi.png'%}" alt="upi"><span>UPI</span></a>
-                <a href="#"><img src="{% static 'images/logo/payment/net-banking.png'%}" alt="Banking"><span>Internet Banking</span></a>
-            </div>
-        </div>
+    <div class="ax-ambient-canvas" aria-hidden="true">
+        <div class="ax-ambient-orb ax-ambient-orb--crimson"></div>
+        <div class="ax-ambient-orb ax-ambient-orb--gold"></div>
+    </div>
 
-        <div class="payment-form">
-            <h3>Pay by Credit/Debit Card</h3>
-            <div class="card-logos">
-                <img src="{% static 'images/logo/payment/visa.png'%}" alt="Visa">
-                <img src="{% static 'images/logo/payment/master-card.png'%}" alt="MasterCard">
-                <img src="{% static 'images/logo/payment/rupay.png'%}" alt="RuPay">
-                <img src="{% static 'images/logo/payment/discover.png'%}" alt="discover">
+    <div class="checkout-shell">
+        <div class="liquid-glass glass-panel-box">
+            <div class="checkout-brand">
+                <img src="{% static 'images/logo/LOGO3.png' %}" alt="Amanix">
+                <span class="lg-pill lg-pill--gold"><i class="fa-solid fa-shield-halved"></i> Encrypted Checkout</span>
             </div>
-            
-            <form method="post" action="{% url 'process_payment' %}">
+
+            <div class="pay-tabs">
+                <button type="button" class="pay-tab active"><img src="{% static 'images/logo/payment/card-icon.png' %}" alt="Card"> Credit / Debit Card</button>
+                <button type="button" class="pay-tab" onclick="window.showLuxuryToast && window.showLuxuryToast('Card checkout selected for instant activation', 'info')"><img src="{% static 'images/logo/payment/upi.png' %}" alt="UPI"> UPI</button>
+                <button type="button" class="pay-tab" onclick="window.showLuxuryToast && window.showLuxuryToast('Card checkout selected for instant activation', 'info')"><img src="{% static 'images/logo/payment/net-banking.png' %}" alt="Banking"> Net Banking</button>
+            </div>
+
+            <form method="post" action="{% url 'process_payment' %}" class="form-grid">
                 {% csrf_token %}
                 <input type="hidden" name="sub_id" value="{{ subscription.sub_id }}">
-                {% comment %} <input type="hidden" name="user_id" value="{{ user.id }}"> {% endcomment %}
                 <input type="hidden" name="sub_price" value="{{ subscription.sub_price }}">
-                <div class="input-group">
-                    <label for="card-number">Card Number</label>
-                    <input type="text" maxlength="19" name="card-number" placeholder="Enter card number" oninput="formatCardNumber(this)" required>
+
+                <div>
+                    <label class="field-label" for="card-number">Card Number</label>
+                    <input type="text" id="card-number" maxlength="19" name="card-number" class="glass-field" placeholder="4532 •••• •••• 8890" oninput="formatCardNumber(this); updateCardPreview();" required>
                 </div>
-                <div class="input-group1">
-                    <div class="lb">
-                    <label for="expiration-date">Expiration Date</label>
-                    <div class="expiration-date">
-                        <input type="text" maxlength="2" name="exp-month" placeholder="MM" oninput="formatCardNumber(this)" required>
-                        <input type="text" maxlength="2" name="exp-year" placeholder="YY" oninput="formatCardNumber(this)" required>
+
+                <div class="form-row-2">
+                    <div>
+                        <label class="field-label">Expiration Date</label>
+                        <div class="expiry-pair">
+                            <input type="text" id="exp-month" maxlength="2" name="exp-month" class="glass-field" placeholder="MM" oninput="formatCardNumber(this); updateCardPreview();" required>
+                            <input type="text" id="exp-year" maxlength="2" name="exp-year" class="glass-field" placeholder="YY" oninput="formatCardNumber(this); updateCardPreview();" required>
+                        </div>
                     </div>
-                    </div>
-                    <div class="label12">
-                        <label for="cvv">CVV/CVC</label>
-                        <input type="text" maxlength="3" name="cvv" placeholder="CVV/CVC" oninput="formatCardNumber(this)" required>
+                    <div>
+                        <label class="field-label" for="cvv">CVV / CVC</label>
+                        <input type="text" id="cvv" maxlength="3" name="cvv" class="glass-field" placeholder="•••" oninput="formatCardNumber(this)" required>
                     </div>
                 </div>
-                <div class="input-group">
-                    <label for="card-holder-name">Card Holder Name</label>
-                    <input type="text" name="card-holder-name" placeholder="Enter card holder name" oninput="replaceNumbers(this)" required>
+
+                <div>
+                    <label class="field-label" for="card-holder-name">Card Holder Name</label>
+                    <input type="text" id="card-holder-name" name="card-holder-name" class="glass-field" placeholder="NAME ON CARD" oninput="replaceNumbers(this); updateCardPreview();" required>
                 </div>
-                    <button type="submit" name="payment" class="btn">Make Payment</button>
-                    <a href="{% url 'subscription'%}"><button type="button" class="btn-cancel">Cancel</button></a>
-                   
+
+                <div class="checkout-actions">
+                    <button type="submit" name="payment" class="lg-btn lg-btn-primary" style="flex:1;">
+                        <i class="fa-solid fa-lock"></i> Pay &#8377;{{ subscription.sub_price }}
+                    </button>
+                    <a href="{% url 'subscription' %}" class="lg-btn">Cancel</a>
                 </div>
             </form>
-            <div class="payment-footer">
-                <div class="merchant-details">
-                    <strong>Email</strong> 
-                    <p>{{user_email}}</p>                   
-                        <strong>Duration</strong>
-                        <p>Start Date: {{ start_date }}</p>
-                        <p>End Date: {{ end_date }}</p>              
-                </div>                
-                <div class="amo">
-                    <p>Payment Amount:</p>
-                    <span>&#8377;{{ subscription.sub_price }}</span>
+        </div>
+
+        <div class="liquid-glass glass-panel-box" style="display:flex;flex-direction:column;justify-content:space-between;">
+            <div>
+                <div class="live-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span style="font-weight:800;letter-spacing:0.12em;font-size:0.78rem;color:#ffe3ad;">AMANIX VIP PASS</span>
+                        <i class="fa-brands fa-cc-visa" style="font-size:1.7rem;color:#fff;"></i>
+                    </div>
+                    <div class="live-card-num" id="previewCardNum">•••• •••• •••• ••••</div>
+                    <div class="live-card-bottom">
+                        <span id="previewCardHolder">CARD HOLDER</span>
+                        <span id="previewCardExp">MM/YY</span>
+                    </div>
                 </div>
-            </div> 
+
+                <h3 style="margin:0 0 14px;font-size:1.15rem;">Order Summary</h3>
+                <div class="summary-rows">
+                    <div class="summary-row"><span>Plan</span><strong>{{ subscription.sub_name }}</strong></div>
+                    <div class="summary-row"><span>Account</span><strong>{{ user_email }}</strong></div>
+                    <div class="summary-row"><span>Start Date</span><strong>{{ start_date }}</strong></div>
+                    <div class="summary-row"><span>Valid Until</span><strong>{{ end_date }}</strong></div>
+                </div>
+            </div>
+
+            <div class="summary-total">
+                <div>
+                    <div style="font-size:0.8rem;color:#94a0b8;text-transform:uppercase;letter-spacing:0.08em;">Total Due Today</div>
+                    <div style="font-size:0.82rem;color:#34d399;"><i class="fa-solid fa-check"></i> Instant VIP Activation</div>
+                </div>
+                <span>&#8377;{{ subscription.sub_price }}</span>
+            </div>
         </div>
     </div>
+
+    <script src="{% static 'js/payment.js' %}"></script>
+    <script>
+        function updateCardPreview() {
+            const num = document.getElementById('card-number')?.value.trim();
+            const mm = document.getElementById('exp-month')?.value.trim();
+            const yy = document.getElementById('exp-year')?.value.trim();
+            const holder = document.getElementById('card-holder-name')?.value.trim();
+
+            document.getElementById('previewCardNum').textContent = num || '•••• •••• •••• ••••';
+            document.getElementById('previewCardHolder').textContent = holder || 'CARD HOLDER';
+            document.getElementById('previewCardExp').textContent = (mm || 'MM') + '/' + (yy || 'YY');
+        }
+    </script>
 </body>
-<script src="{% static 'js/payment.js' %}"></script>
 </html>

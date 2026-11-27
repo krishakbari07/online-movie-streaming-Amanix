@@ -1,38 +1,52 @@
-{% load static  %}
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" integrity="sha512-Kc323vGBEqzTmouAECnVceyQqyqdsSiqLQISBL29aUW4U/M7pSPA/gEUZQqv1cwx4OnYxTxve5UMg5GT6L4JJg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <title>LOGIN</title>
-    <link rel="stylesheet" href="{% static 'css/default.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <title>Sign In — Amanix</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap">
+    <link rel="stylesheet" href="{% static 'css/liquid_glass.css' %}">
     <link rel="stylesheet" href="{% static 'css/login.css' %}">
 </head>
 <body>
-    <div class="logo">
-        <img src="{% static 'images/logo/LOGO3.png' %}" alt="Amanix Logo">
+    <div class="ax-ambient-canvas" aria-hidden="true">
+        <div class="ax-ambient-orb ax-ambient-orb--crimson"></div>
+        <div class="ax-ambient-orb ax-ambient-orb--gold"></div>
+        <div class="ax-ambient-orb ax-ambient-orb--indigo"></div>
+    </div>
+
+    <div class="auth-header">
+        <a href="{% url 'index' %}" class="logo">
+            <img src="{% static 'images/logo/LOGO3.png' %}" alt="Amanix Logo">
+        </a>
+        <a href="{% url 'index' %}" class="auth-back-pill">
+            <i class="fa-solid fa-arrow-left"></i> Back to Cinema
+        </a>
     </div>
 
     <div class="container-log">
         <form method="post">
             {% csrf_token %}
-            <h2>Login</h2>
+            <div>
+                <span class="lg-pill lg-pill--gold" style="font-size:0.72rem;padding:4px 12px;margin-bottom:10px;">Amanix Cinema</span>
+                <h2>Welcome Back</h2>
+                <p class="auth-sub">Sign in to continue your <em>luxury 4K</em> streaming experience.</p>
+            </div>
 
             <div class="row">
                 <label>Email Address</label>
                 <input type="email" name="unm" class="ip" placeholder="name@example.com" required>
-                <div class="ip-icon">
-                    <i class="fa-solid fa-envelope"></i>
-                </div>
+                <div class="ip-icon"><i class="fa-solid fa-envelope"></i></div>
             </div>
 
             <div class="row">
                 <label>Password</label>
-                <input type="password" class="ip" name="pass" placeholder="••••••••" required>
-                <div class="ip-icon">
-                    <i class="fa-solid fa-lock"></i>
+                <input type="password" id="loginPass" class="ip" name="pass" placeholder="••••••••" required>
+                <div class="ip-icon toggle-pass" onclick="const p=document.getElementById('loginPass'); p.type=p.type==='password'?'text':'password'; this.querySelector('i').classList.toggle('fa-eye'); this.querySelector('i').classList.toggle('fa-eye-slash');">
+                    <i class="fa-solid fa-eye"></i>
                 </div>
             </div>
 
@@ -40,14 +54,12 @@
 
             <div class="auth-switch">
                 <p>New to Amanix?</p>
-                <a href="{% url 'register' %}" class="btn-secondary">Create account</a>
+                <a href="{% url 'register' %}" class="btn-secondary">Create Luxury Account</a>
             </div>
 
             {% if messages %}
                 {% for message in messages %}
-                    <div class="alert">
-                        {{ message }}
-                    </div>
+                    <div class="alert">{{ message }}</div>
                 {% endfor %}
             {% endif %}
         </form>

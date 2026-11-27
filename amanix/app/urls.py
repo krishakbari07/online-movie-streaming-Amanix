@@ -24,6 +24,8 @@ urlpatterns = [
     path('learn_more_subcription/', views.learn_more_subcription, name='learn_more_subcription'),
     path('search/', views.search_movies, name='search_movies'),
     path('autocomplete/', views.autocomplete_suggestions, name='autocomplete_suggestions'),
+    path('api/ai-concierge/', views.ai_concierge, name='ai_concierge'),
+    path('api/admin-ai/', views.admin_ai_insights, name='admin_ai_insights'),
     path('star/<int:star_id>/', views.star_detail, name='star_detail'),
     path('movie/<int:movie_id>/feedback/', views.submit_movie_feedback, name='submit_movie_feedback'),
     path('app-feedback/', views.app_feedback_page, name='app_feedback_page'),
@@ -48,4 +50,8 @@ urlpatterns = [
 ]
 
 if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    from django.urls import re_path
+    from .views import serve_media_range
+    urlpatterns += [
+        re_path(r'^media/(?P<path>.*)$', serve_media_range, {'document_root': settings.MEDIA_ROOT}),
+    ]

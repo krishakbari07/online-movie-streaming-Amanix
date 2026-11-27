@@ -28,8 +28,8 @@ DEBUG = True
 
 ALLOWED_HOSTS = ['*']
 
-import pymysql
-pymysql.install_as_MySQLdb()
+"""import pymysql
+pymysql.install_as_MySQLdb()"""
 
 # Application definition
 
@@ -45,6 +45,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'django.middleware.gzip.GZipMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -59,7 +60,7 @@ ROOT_URLCONF = 'amanix.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': ["templates"],
+        'DIRS': [BASE_DIR / "app" / "templates"],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -82,6 +83,7 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        'CONN_MAX_AGE': 60,
         # krish = krish@2301
     }
 }
@@ -134,6 +136,7 @@ CORS_ALLOW_ALL_ORIGINS = True
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
 STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = '/media/' 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
@@ -143,30 +146,79 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 JAZZMIN_UI_TWEAKS = {
-    "theme": "flatly",  # Light theme
-    # "dark_mode_theme": "darkly",  # Dark mode theme
-}
-JAZZMIN_SETTINGS = {
-    # title of the window (Will default to current_admin_site.site_title if absent or None)
-    "site_title": "Amanix Admin",
-        # Title on the login screen (19 chars max) (defaults to current_admin_site.site_header if absent or None)
-    "site_header": "Amanix",
-
-    # Title on the brand (19 chars max) (defaults to current_admin_site.site_header if absent or None)
-    "site_brand": "Amanix",
-        "icons": {
-        "app.Categories":"fa-solid fa-list",
-        "app.Movies":"fa-solid fa-video",
-        "app.Payment":"fa-solid fa-money-check",
-        "app.Subscription":"fa-solid fa-money-check-dollar",
-        "app.User":"fa-regular fa-user",
-        "app.WebSeries":"fa-solid fa-tv",
-        "app.Episode":"fa-solid fa-play-circle",
-        "app.Genre":"fa-solid fa-tags",
-        "auth": "fas fa-users-cog",
-        "auth.user": "fas fa-user",
-        "auth.Group": "fas fa-users",
+    "navbar_small_text": False,
+    "footer_small_text": False,
+    "body_small_text": False,
+    "brand_small_text": False,
+    "brand_colour": "navbar-dark",
+    "accent": "accent-info",
+    "navbar": "navbar-dark",
+    "no_navbar_border": True,
+    "navbar_fixed": True,
+    "layout_boxed": False,
+    "footer_fixed": False,
+    "sidebar_fixed": True,
+    "sidebar": "sidebar-dark-info",
+    "sidebar_nav_small_text": False,
+    "sidebar_disable_expand": False,
+    "sidebar_nav_child_indent": True,
+    "sidebar_nav_compact_style": False,
+    "sidebar_nav_legacy_style": False,
+    "sidebar_nav_flat_style": False,
+    "theme": "darkly",
+    "dark_mode_theme": "darkly",
+    "default_theme_mode": "dark",
+    "button_classes": {
+        "primary": "btn-primary",
+        "secondary": "btn-secondary",
+        "info": "btn-info",
+        "warning": "btn-warning",
+        "danger": "btn-danger",
+        "success": "btn-success"
     }
+}
+
+JAZZMIN_SETTINGS = {
+    "site_title": "Amanix AI Control Center",
+    "site_header": "Amanix",
+    "site_brand": "Amanix Studio",
+    "site_logo": "images/logo/LOGO3.png",
+    "site_logo_classes": "img-fluid",
+    "login_logo": "images/logo/LOGO3.png",
+    "login_logo_dark": "images/logo/LOGO3.png",
+    "site_icon": "images/logo/LOGO3.png",
+    "welcome_sign": "Sign in to Amanix Spatial Control Center",
+    "copyright": "Amanix Entertainment Ltd",
+    "search_model": "app.Movies",
+    "show_sidebar": True,
+    "navigation_expanded": True,
+    "show_ui_builder": False,
+    "use_google_fonts_cdn": False,
+    "icons": {
+        "app.Categories": "fa-solid fa-layer-group",
+        "app.Movies": "fa-solid fa-film",
+        "app.MovieSlider": "fa-solid fa-images",
+        "app.Payment": "fa-solid fa-credit-card",
+        "app.Subscription": "fa-solid fa-crown",
+        "app.User": "fa-regular fa-user",
+        "app.UserSession": "fa-solid fa-clock-rotate-left",
+        "app.WebSeries": "fa-solid fa-tv",
+        "app.Episode": "fa-solid fa-circle-play",
+        "app.Genre": "fa-solid fa-tags",
+        "app.Artist": "fa-solid fa-user-astronaut",
+        "app.Star": "fa-solid fa-star",
+        "app.Song": "fa-solid fa-music",
+        "app.Playlist": "fa-solid fa-compact-disc",
+        "app.MovieFeedback": "fa-solid fa-comments",
+        "app.AppFeedback": "fa-solid fa-message",
+        "app.Language": "fa-solid fa-globe",
+        "auth": "fas fa-users-cog",
+        "auth.user": "fas fa-user-shield",
+        "auth.Group": "fas fa-users",
+    },
+    "order_with_respect_to": ["app", "auth"],
+    "custom_css": "css/admin_custom.css",
+    "custom_js": "js/admin_ai.js",
 }
 
 RAZORPAY_KEY_ID = 97122

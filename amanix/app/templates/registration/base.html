@@ -1,0 +1,65 @@
+{% load i18n static jazzmin admin_urls %}
+{% get_current_language as LANGUAGE_CODE %}
+{% get_current_language_bidi as LANGUAGE_BIDI %}
+{% get_jazzmin_settings request as jazzmin_settings %}
+{% get_jazzmin_ui_tweaks as jazzmin_ui %}
+
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en-us' }}" {% if LANGUAGE_BIDI %}dir="rtl"{% endif %} data-bs-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <script>
+        try { localStorage.setItem('jazzmin-theme-mode', 'dark'); } catch (_) {}
+        document.documentElement.setAttribute('data-bs-theme', 'dark');
+    </script>
+
+    <title>{% block title %}{{ title }} | {{ jazzmin_settings.site_title }}{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="{% static 'vendor/fontawesome-free/css/all.min.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/adminlte/css/adminlte.min.css' %}">
+    {% if jazzmin_ui.theme.name != 'default' %}
+        <link rel="stylesheet" href="{{ jazzmin_ui.theme.src }}" id="jazzmin-theme" />
+    {% endif %}
+    <link rel="stylesheet" href="{% static 'jazzmin/css/main.css' %}">
+    <link rel="stylesheet" href="{% static 'css/admin_custom.css' %}?v=29">
+
+    <link rel="shortcut icon" href="{% static jazzmin_settings.site_icon %}" type="image/png">
+    <link rel="icon" href="{% static jazzmin_settings.site_icon %}" sizes="32x32" type="image/png">
+
+    {% block extrastyle %}{% endblock %}
+    {% block extrahead %}{% endblock %}
+</head>
+<body class="login-page" data-bs-theme="dark">
+    <div class="ax-admin-aurora" aria-hidden="true">
+        <span class="ax-orb ax-orb-1"></span>
+        <span class="ax-orb ax-orb-2"></span>
+        <span class="ax-orb ax-orb-3"></span>
+    </div>
+
+    <div class="login-box">
+        <div class="login-logo">
+            {% if jazzmin_settings.login_logo %}
+                <img src="{% static jazzmin_settings.login_logo %}" alt="{{ jazzmin_settings.site_header }}">
+            {% else %}
+                <a href="{% url 'admin:index' %}"><b>{{ jazzmin_settings.site_header }}</b></a>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div class="card-body login-card-body">
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+
+    <script src="{% static 'admin/js/vendor/jquery/jquery.js' %}"></script>
+    <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'vendor/adminlte/js/adminlte.min.js' %}"></script>
+    <script src="{% static 'js/admin_ai.js' %}?v=29"></script>
+</body>
+</html>

@@ -1,528 +1,801 @@
-{% load static %} 
-
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Amanix — Luxury 4K Cinema, Web Series &amp; Music</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" integrity="sha512-Kc323vGBEqzTmouAECnVceyQqyqdsSiqLQISBL29aUW4U/M7pSPA/gEUZQqv1cwx4OnYxTxve5UMg5GT6L4JJg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    {% comment %} <link rel="stylesheet" href="{% static 'css/slider.css' %}"> {% endcomment %}
     <link rel="stylesheet" href="{% static 'css/styles.css' %}">
-    <link rel="stylesheet" href="{% static 'css/navbar.css' %}">
-    <link rel="stylesheet" href="{% static 'css/default.css' %}">
-    <link rel="stylesheet" href="{% static 'css/footer.css' %}">
-    <link rel="stylesheet" href="{% static 'css/header-style.css' %}">
-
 </head>
 <body>
 
-                              <!-- navbar -->
     {% include 'navbar.html' %}
 
+    <!-- ════════════════════════════════════════════════════════
+         FUTURISTIC HERO STAGE + 3D STACK CARD SLIDER
+         ════════════════════════════════════════════════════════ -->
+    <section class="ax-hero-stage" id="axHeroStage" aria-label="Featured Showcase">
+        {% if movie_sliders %}
+            <div class="ax-hero-ambient">
+                <img id="axHeroAmbientImg" src="{{ movie_sliders.0.slider_image.url }}" alt="" aria-hidden="true">
+            </div>
 
+            <div class="ax-hero-grid">
+                <!-- Left Futuristic Glass HUD Info -->
+                <div class="ax-hero-hud">
+                    {% for slider in movie_sliders %}
+                    <div class="ax-hero-panel {% if forloop.first %}active{% endif %}" data-panel="{{ forloop.counter0 }}">
+                        <div class="hero-badge-row">
+                            <span class="lg-pill lg-pill--accent"><i class="fa-solid fa-sparkles"></i> Featured</span>
+                            <span class="lg-pill lg-pill--gold">4K Dolby Vision</span>
+                            {% if slider.movie and slider.movie.movie_rating %}
+                            <span class="lg-pill"><i class="fa-solid fa-star" style="color:var(--gold-accent);"></i> {{ slider.movie.movie_rating }}</span>
+                            {% endif %}
+                            <span class="ax-hero-counter">{{ forloop.counter|stringformat:"02d" }} / {{ movie_sliders|length|stringformat:"02d" }}</span>
+                        </div>
 
-<section class="hotstar-slider-wrapper">
-    {% if movie_sliders %}
-        <div class="hotstar-slider-track" id="heroTrack">
-            {% for slider in movie_sliders %}
-            <div class="hotstar-slide" data-index="{{ forloop.counter0 }}" data-url="{% if slider.movie %}{% url 'movie' slider.movie.movie_id %}{% endif %}">
-                <!-- Blurred background to fill empty space for portrait posters cleanly -->
-                <img src="{{ slider.slider_image.url }}" style="position: absolute; width:100%; height:100%; object-fit:cover; filter:blur(25px); opacity:0.6; z-index:-1;">
-                <img src="{{ slider.slider_image.url }}" alt="{{ slider.title }}" class="main-img">
-                
-                <div class="slide-overlay"></div>
-                
-                <div class="slide-content">
-                    <div style="margin-bottom: 12px;">
-                        <span class="featured-badge" style="position: static;">FEATURED</span>
+                        <h1>{{ slider.title }}</h1>
+
+                        {% if slider.description %}
+                        <p>{{ slider.description }}</p>
+                        {% elif slider.movie %}
+                        <p>{{ slider.movie.movie_description|truncatechars:190 }}</p>
+                        {% endif %}
+
+                        <div class="hero-cta-row">
+                            {% if slider.movie %}
+                                <a href="{% url 'movie' slider.movie.movie_id %}#player" class="lg-btn lg-btn-light">
+                                    <i class="fa-solid fa-play"></i> Stream Now
+                                </a>
+                                <button type="button" class="lg-btn js-card-qv"
+                                    data-id="{{ slider.movie.movie_id }}"
+                                    data-type="movie"
+                                    data-title="{{ slider.movie.movie_name }}"
+                                    data-image="{{ slider.movie.movie_image.url }}"
+                                    data-description="{{ slider.movie.movie_description }}"
+                                    data-year="{{ slider.movie.movie_release_date }}"
+                                    data-duration="{{ slider.movie.movie_duration }}"
+                                    data-rating="{{ slider.movie.movie_rating }}"
+                                    data-genre="{% if slider.movie.category %}{{ slider.movie.category.cat_name }}{% endif %}"
+                                    data-director="{{ slider.movie.movie_director }}"
+                                    data-cast="{{ slider.movie.movie_star }}"
+                                    data-url="{% url 'movie' slider.movie.movie_id %}"
+                                    data-watch-url="{% url 'movie' slider.movie.movie_id %}#player">
+                                    <i class="fa-solid fa-circle-info"></i> More Info
+                                </button>
+                                <button type="button" class="lg-btn js-card-wl"
+                                    data-wl-id="{{ slider.movie.movie_id }}"
+                                    data-wl-type="movie"
+                                    data-wl-label="true"
+                                    data-title="{{ slider.movie.movie_name }}"
+                                    data-image="{{ slider.movie.movie_image.url }}"
+                                    data-meta="{{ slider.movie.movie_duration }}"
+                                    data-url="{% url 'movie' slider.movie.movie_id %}">
+                                    <i class="fa-solid fa-plus"></i> My List
+                                </button>
+                            {% else %}
+                                <a href="{% url 'movies_list' %}" class="lg-btn lg-btn-light">
+                                    <i class="fa-solid fa-film"></i> Explore Catalog
+                                </a>
+                            {% endif %}
+                        </div>
                     </div>
-                    
-                    <h1>{{ slider.title }}</h1>
-                    
-                    {% if slider.description %}
-                    <p>{{ slider.description }}</p>
-                    {% endif %}
-                    
-                    {% if slider.movie %}
-                    <a href="{% url 'movie' slider.movie.movie_id %}#player" class="play-btn-circle" onclick="event.stopPropagation(); window.location.href=this.href;">
-                        <i class="fa-solid fa-play"></i>
-                    </a>
-                    {% endif %}
+                    {% endfor %}
+
+                    <div class="ax-hero-controls">
+                        <div class="ax-hero-arrows">
+                            <button type="button" class="ax-hero-arrow-btn" id="heroPrev" aria-label="Previous slide"><i class="fa-solid fa-chevron-left"></i></button>
+                            <button type="button" class="ax-hero-arrow-btn" id="heroNext" aria-label="Next slide"><i class="fa-solid fa-chevron-right"></i></button>
+                        </div>
+                        <div class="ax-hero-dots" id="heroDots">
+                            {% for slider in movie_sliders %}
+                            <button type="button" class="ax-hero-dot {% if forloop.first %}active{% endif %}" data-slide="{{ forloop.counter0 }}" aria-label="Slide {{ forloop.counter }}"></button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Interactive 3D Liquid Glass Stack Card Deck -->
+                <div class="ax-stack-deck-wrap">
+                    <div class="ax-stack-deck" id="axStackDeck">
+                        {% for slider in movie_sliders %}
+                        <div class="ax-stack-card"
+                             data-index="{{ forloop.counter0 }}"
+                             data-bg="{{ slider.slider_image.url }}"
+                             data-url="{% if slider.movie %}{% url 'movie' slider.movie.movie_id %}{% endif %}">
+                            <img src="{{ slider.slider_image.url }}" alt="{{ slider.title }}" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
+                            <div class="ax-stack-card-glass">
+                                <div style="min-width:0;">
+                                    <div class="ax-stack-card-sub">Premiere #{{ forloop.counter }}</div>
+                                    <div class="ax-stack-card-title">{{ slider.title }}</div>
+                                </div>
+                                <span class="btn-play-float" style="position:static;transform:none;flex-shrink:0;"><i class="fa-solid fa-play"></i></span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="ax-stack-hint"><i class="fa-solid fa-layer-group"></i> Click or swipe stack cards</div>
                 </div>
             </div>
+        {% else %}
+            <div class="ax-hero-ambient">
+                <img src="{% static 'images/slider/image_search_1739974167687.webp' %}" alt="Amanix Cinema">
+            </div>
+            <div class="ax-hero-grid" style="grid-template-columns: 1fr;">
+                <div class="ax-hero-hud" style="max-width:680px;">
+                    <div class="ax-hero-panel active">
+                        <div class="hero-badge-row">
+                            <span class="lg-pill lg-pill--accent">Amanix Cinema</span>
+                            <span class="lg-pill lg-pill--gold">4K HDR</span>
+                        </div>
+                        <h1>Welcome to Amanix</h1>
+                        <p>Stream curated blockbusters, binge-worthy originals, and lossless music in one futuristic liquid-glass cinema lounge.</p>
+                        <div class="hero-cta-row">
+                            {% if not is_login %}
+                            <a href="{% url 'login' %}" class="lg-btn lg-btn-light"><i class="fa-solid fa-user"></i> Sign In to Watch</a>
+                            {% else %}
+                            <a href="{% url 'movies_list' %}" class="lg-btn lg-btn-light"><i class="fa-solid fa-play"></i> Browse Movies</a>
+                            {% endif %}
+                            <a href="{% url 'subscription' %}" class="lg-btn"><i class="fa-solid fa-crown"></i> View VIP Plans</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════
+         iOS 27 CONTROL-CENTER BENTO QUICK DOCK + DISCOVERY
+         ════════════════════════════════════════════════════════ -->
+    <section class="ax-bento-strip fade-in-up" aria-label="Spatial Quick Access">
+        <a href="{% url 'movies_list' %}" class="ax-bento-tile">
+            <span class="ax-bento-icon"><i class="fa-solid fa-clapperboard"></i></span>
+            <span class="ax-bento-copy">
+                <strong>4K Cinema</strong>
+                <small>Dolby Vision &amp; Classics</small>
+            </span>
+            <i class="fa-solid fa-chevron-right ax-bento-arrow"></i>
+        </a>
+        <a href="{% url 'webseries_list' %}" class="ax-bento-tile">
+            <span class="ax-bento-icon ax-bento-icon--rose"><i class="fa-solid fa-tv"></i></span>
+            <span class="ax-bento-copy">
+                <strong>Originals</strong>
+                <small>Multi-Season Series</small>
+            </span>
+            <i class="fa-solid fa-chevron-right ax-bento-arrow"></i>
+        </a>
+        <a href="{% url 'songs_list' %}" class="ax-bento-tile">
+            <span class="ax-bento-icon ax-bento-icon--ice"><i class="fa-solid fa-wave-square"></i></span>
+            <span class="ax-bento-copy">
+                <strong>Spatial Audio</strong>
+                <small>Lossless Tracks</small>
+            </span>
+            <i class="fa-solid fa-chevron-right ax-bento-arrow"></i>
+        </a>
+        <a href="{% url 'artist_list' %}" class="ax-bento-tile">
+            <span class="ax-bento-icon"><i class="fa-solid fa-user-group"></i></span>
+            <span class="ax-bento-copy">
+                <strong>Stars &amp; Icons</strong>
+                <small>Actors &amp; Directors</small>
+            </span>
+            <i class="fa-solid fa-chevron-right ax-bento-arrow"></i>
+        </a>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════
+         LIQUID GLASS DISCOVERY BAR (Languages & Categories)
+         ════════════════════════════════════════════════════════ -->
+    <section class="ax-discovery-wrap fade-in-up" aria-label="Quick Discovery">
+        {% if languages %}
+        <div class="ax-discovery-group">
+            <span class="ax-discovery-label"><i class="fa-solid fa-globe"></i> Languages</span>
+            <a href="{% url 'movies_list' %}" class="language-chip active">All</a>
+            {% for lang in languages %}
+            <a href="{% url 'language_movies' lang.language_id %}" class="language-chip">{{ lang.language_name }}</a>
             {% endfor %}
         </div>
-        
-        <button class="slider-nav prev" id="heroPrev"><i class="fa-solid fa-chevron-left"></i></button>
-        <button class="slider-nav next" id="heroNext"><i class="fa-solid fa-chevron-right"></i></button>
+        {% endif %}
 
-        <script>
-            document.addEventListener('DOMContentLoaded', function() {
-                const track = document.getElementById('heroTrack');
-                const slides = document.querySelectorAll('.hotstar-slide');
-                const prevBtn = document.getElementById('heroPrev');
-                const nextBtn = document.getElementById('heroNext');
-                
-                if (slides.length > 0) {
-                    let currentIndex = 0;
-                    let autoPlayTimer;
-
-                    function updateSlider() {
-                        slides.forEach((slide, index) => {
-                            slide.classList.remove('active');
-                            let diff = index - currentIndex;
-                            if (diff < -1) diff += slides.length;
-                            if (diff > slides.length - 2) diff -= slides.length;
-                            
-                            const isMobile = window.innerWidth <= 768;
-                            const leftPad = isMobile ? 4 : 17.5; 
-                            const activeWidth = isMobile ? 92 : 65;
-                            const overlap = isMobile ? 8 : 20;
-                            
-                            slide.style.transformOrigin = 'left center';
-                            
-                            if (diff === 0) {
-                                slide.classList.add('active');
-                                slide.style.transform = `translate(${leftPad}vw, -50%) scale(1)`;
-                                slide.style.zIndex = 10;
-                                slide.style.opacity = 1;
-                            } else if (diff === 1) {
-                                slide.style.transform = `translate(${leftPad + activeWidth - overlap}vw, -50%) scale(0.9)`;
-                                slide.style.zIndex = 9;
-                                slide.style.opacity = 0.8;
-                            } else if (diff === -1) {
-                                slide.style.transform = `translate(-${activeWidth}vw, -50%) scale(0.9)`;
-                                slide.style.zIndex = 9;
-                                slide.style.opacity = 0;
-                            } else {
-                                slide.style.transform = `translate(100vw, -50%) scale(0.5)`;
-                                slide.style.zIndex = 1;
-                                slide.style.opacity = 0;
-                            }
-                        });
-                    }
-
-                    function nextSlide() { currentIndex = (currentIndex + 1) % slides.length; updateSlider(); resetTimer(); }
-                    function prevSlide() { currentIndex = (currentIndex - 1 + slides.length) % slides.length; updateSlider(); resetTimer(); }
-                    function resetTimer() { clearInterval(autoPlayTimer); autoPlayTimer = setInterval(nextSlide, 6000); }
-
-                    nextBtn.addEventListener('click', nextSlide);
-                    prevBtn.addEventListener('click', prevSlide);
-                    
-                    slides.forEach((slide, index) => {
-                        slide.addEventListener('click', () => {
-                            if (currentIndex !== index) {
-                                currentIndex = index;
-                                updateSlider();
-                                resetTimer();
-                            } else {
-                                const url = slide.getAttribute('data-url');
-                                if (url && url !== "") {
-                                    window.location.href = url;
-                                }
-                            }
-                        });
-                    });
-
-                    updateSlider();
-                    resetTimer();
-                    
-                    window.addEventListener('resize', () => {
-                        slides.forEach(slide => slide.style.transition = 'none');
-                        updateSlider();
-                        setTimeout(() => { slides.forEach(slide => slide.style.transition = 'all 0.8s cubic-bezier(0.25, 1, 0.4, 1)'); }, 50);
-                    });
-                }
-            });
-        </script>
-    {% else %}
-        <div class="image-container" style="width: 100%; height: 85vh; position: relative;">
-            <img src="{% static 'images/slider/image_search_1739974167687.webp'%}" alt="Loading Image" style="width: 100%; height: 100%; object-fit: cover;">
-            <div class="image-overlay" style="position: absolute; top:0; left:0; width:100%; height:100%; background: linear-gradient(90deg, rgba(8,10,26,0.9) 0%, rgba(8,10,26,0.5) 50%, rgba(8,10,26,0) 100%);"></div>
-            <div class="content" style="position: absolute; top: 40%; left: 8%; color: white;">
-                <div class="title-movie"><h1 class="hero-welcome-title">Welcome to Amanix</h1></div>
-                <div class="movie-details" class="hero-welcome-desc"><p>Stream your favorite movies and shows anytime, anywhere. Please log in to view the latest movies and updates.</p></div>
-                <br>
-                {% if not is_login %}
-                <div class="hero-actions" style="margin-top: 2rem;">
-                    <a href="{% url 'login' %}" class="btn-primary" style="text-decoration: none; display: inline-block;">
-                        <i class="fa-solid fa-user"></i> Login to start watching
-                    </a>
-                </div>
+        {% if categories %}
+        <div class="ax-discovery-group">
+            <span class="ax-discovery-label"><i class="fa-solid fa-clapperboard"></i> Genres</span>
+            {% for cat in categories %}
+                {% if cat.movies.all %}
+                <a href="#cat-{{ cat.cat_id }}" class="lg-pill">{{ cat.cat_name }}</a>
                 {% endif %}
-            </div>
-        </div>
-    {% endif %}
-</section>
-
-{% if recommendations %}
-<section class="section-trending fade-in-up">
-    <span class="span" style="color:white;">AI Recommended For You</span>
-    <div class="row-container">
-        <button class="row-nav prev" onclick="this.parentElement.querySelector('.trending').scrollBy({left: -800, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
-        <div class="trending new-releases">
-            {% for movie in recommendations %}
-            <div class="t-item" onclick="window.location.href='{% url 'movie' movie.movie_id %}'" style="cursor: pointer;">
-                <div class="t-item-image-wrapper">
-                    <img src="{{ movie.movie_image.url }}" alt="{{ movie.movie_name }}">
-                    <span class="featured-badge" style="background: linear-gradient(135deg, #6e8efb, #a777e3);">AI Pick</span>
-                </div>
-                <div class="info">
-                    <div class="title">{{ movie.movie_name }}</div>
-                    <div class="year">{{ movie.movie_release_date.year }} • {{ movie.movie_duration }}</div>
-                    
-                    <a href="{% url 'movie' movie.movie_id %}#player" class="btn-play-float" onclick="event.stopPropagation(); window.location.href=this.href;"><i class="fa-solid fa-play"></i></a> 
-                </div>
-            </div>
             {% endfor %}
         </div>
-        <button class="row-nav next" onclick="this.parentElement.querySelector('.trending').scrollBy({left: 800, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
-    </div>
-</section>
-{% endif %}
+        {% endif %}
+    </section>
 
-<div id="movies" style="scroll-margin-top: 80px;"></div>
-
-<!-- Category-wise Movies Section -->
-{% for category in categories %}
-    {% if category.movies.all %}
-    <section class="section-trending fade-in-up">
+    <!-- ════════════════════════════════════════════════════════
+         CONTINUE WATCHING (Auto-populated from localStorage)
+         ════════════════════════════════════════════════════════ -->
+    <section class="section-trending fade-in-up" id="axContinueSection" style="display:none;">
         <div class="webseries-header">
-            <h2>🎬 {{ category.cat_name }} Movies</h2>
-            <a href="{% url 'movies_list' %}" style="color: var(--primary-color); text-decoration: none; font-weight: 600;">View All <i class="fa-solid fa-chevron-right"></i></a>
+            <h2><i class="fa-solid fa-clock-rotate-left" style="color:var(--gold-accent);"></i> Continue Watching</h2>
         </div>
         <div class="row-container">
-            <button class="row-nav prev" onclick="this.parentElement.querySelector('.trending').scrollBy({left: -800, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
-            <div class="trending">
-                {% for movie in category.movies.all %}
+            <button class="row-nav prev" onclick="this.parentElement.querySelector('.trending').scrollBy({left: -700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="trending" id="axContinueRow"></div>
+            <button class="row-nav next" onclick="this.parentElement.querySelector('.trending').scrollBy({left: 700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════
+         MY WATCHLIST (Auto-populated from localStorage)
+         ════════════════════════════════════════════════════════ -->
+    <section class="section-trending fade-in-up" id="axHomeWatchlistSection" style="display:none;">
+        <div class="webseries-header">
+            <h2><i class="fa-solid fa-bookmark" style="color:var(--gold-accent);"></i> My Watchlist</h2>
+            <button type="button" class="ax-view-all-pill js-open-watchlist" style="cursor:pointer;">Manage List <i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+        <div class="row-container">
+            <button class="row-nav prev" onclick="this.parentElement.querySelector('.trending').scrollBy({left: -700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="trending" id="axHomeWatchlistRow"></div>
+            <button class="row-nav next" onclick="this.parentElement.querySelector('.trending').scrollBy({left: 700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════════
+         AI RECOMMENDATIONS
+         ════════════════════════════════════════════════════════ -->
+    {% if recommendations %}
+    <section class="section-trending fade-in-up">
+        <div class="webseries-header">
+            <h2><i class="fa-solid fa-wand-magic-sparkles" style="color:#a78bfa;"></i> AI Curated For You</h2>
+            <a href="{% url 'movies_list' %}" class="ax-view-all-pill">Explore All <i class="fa-solid fa-chevron-right"></i></a>
+        </div>
+        <div class="row-container">
+            <button class="row-nav prev" onclick="this.parentElement.querySelector('.trending').scrollBy({left: -700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="trending new-releases">
+                {% for movie in recommendations %}
                 <div class="t-item" onclick="window.location.href='{% url 'movie' movie.movie_id %}'" style="cursor: pointer;">
                     <div class="t-item-image-wrapper">
-                        <img src="{{ movie.movie_image.url }}" alt="{{ movie.movie_name }}">
-                        <span class="featured-badge">{{ category.cat_name }}</span>
+                        <img src="{{ movie.movie_image.url }}" alt="{{ movie.movie_name }}" loading="lazy" decoding="async">
+                        <span class="featured-badge" style="background: linear-gradient(135deg, rgba(240,207,133,0.9), rgba(217,56,90,0.85)); color:#09090d;">AI Pick</span>
+                    </div>
+                    <div class="ax-card-quick-actions">
+                        <button type="button" class="ax-card-action-btn js-card-wl" title="Save to My List"
+                            data-wl-id="{{ movie.movie_id }}" data-wl-type="movie"
+                            data-title="{{ movie.movie_name }}" data-image="{{ movie.movie_image.url }}"
+                            data-meta="{{ movie.movie_duration }}" data-url="{% url 'movie' movie.movie_id %}">
+                            <i class="fa-regular fa-bookmark"></i>
+                        </button>
+                        <button type="button" class="ax-card-action-btn js-card-qv" title="Quick View"
+                            data-id="{{ movie.movie_id }}" data-type="movie"
+                            data-title="{{ movie.movie_name }}" data-image="{{ movie.movie_image.url }}"
+                            data-description="{{ movie.movie_description }}" data-year="{{ movie.movie_release_date }}"
+                            data-duration="{{ movie.movie_duration }}" data-rating="{{ movie.movie_rating }}"
+                            data-genre="{% if movie.category %}{{ movie.category.cat_name }}{% endif %}"
+                            data-director="{{ movie.movie_director }}" data-cast="{{ movie.movie_star }}"
+                            data-url="{% url 'movie' movie.movie_id %}" data-watch-url="{% url 'movie' movie.movie_id %}#player">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
                     </div>
                     <div class="info">
                         <div class="title">{{ movie.movie_name }}</div>
-                        <div class="year">{{ movie.movie_release_date.year }} • {{ movie.movie_duration }}</div>
-                        
-                        <a href="{% url 'movie' movie.movie_id %}#player" class="btn-play-float" onclick="event.stopPropagation(); window.location.href=this.href;"><i class="fa-solid fa-play"></i></a> 
+                        <div class="year">{{ movie.movie_release_date }} • {{ movie.movie_duration }}</div>
+                        <a href="{% url 'movie' movie.movie_id %}#player" class="btn-play-float" onclick="event.stopPropagation();"><i class="fa-solid fa-play"></i></a>
                     </div>
                 </div>
                 {% endfor %}
             </div>
-            <button class="row-nav next" onclick="this.parentElement.querySelector('.trending').scrollBy({left: 800, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
+            <button class="row-nav next" onclick="this.parentElement.querySelector('.trending').scrollBy({left: 700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
         </div>
     </section>
     {% endif %}
-{% endfor %}
 
-<div id="webseries" style="scroll-margin-top: 80px;"></div>
-
-<!-- Trending Webseries Section -->
-{% if trending_webseries %}
-<section class="webseries-section fade-in-up">
-    <div class="webseries-header">
-        <h2>🔥 Trending Web Series</h2>
-        <a href="{% url 'webseries_list' %}" style="color: var(--primary-color); text-decoration: none; font-weight: 600;">View All <i class="fa-solid fa-chevron-right"></i></a>
-    </div>
-    <div class="row-container">
-        <button class="row-nav prev" onclick="this.parentElement.querySelector('.webseries-grid').scrollBy({left: -800, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
-        <div class="webseries-grid">
-            {% for ws in trending_webseries %}
-            <div class="webseries-card" onclick="window.location.href='{% url 'webseries_detail' ws.webseries_id %}'" style="cursor: pointer;">
-                <div class="webseries-poster">
-                    <span class="webseries-badge">Trending #{{ forloop.counter }}</span>
-                    <img src="{{ ws.poster.url }}" alt="{{ ws.title }}">
-                    <div class="webseries-poster-overlay"></div>
-                </div>
-                <div class="webseries-info">
-                    <h3 class="webseries-title">{{ ws.title }}</h3>
-                    <div class="webseries-meta">
-                        <span>{{ ws.year }}</span>
-                        <span>•</span>
-                        <span>{{ ws.episode_count }} Episodes</span>
+    <!-- Preferred Language Picks -->
+    {% if recommended_language_movies and preferred_language %}
+    <section class="section-trending fade-in-up">
+        <div class="webseries-header">
+            <h2><i class="fa-solid fa-language" style="color:var(--gold-accent);"></i> Top in {{ preferred_language.language_name }}</h2>
+            <a href="{% url 'language_movies' preferred_language.language_id %}" class="ax-view-all-pill">View {{ preferred_language.language_name }} <i class="fa-solid fa-chevron-right"></i></a>
+        </div>
+        <div class="row-container">
+            <button class="row-nav prev" onclick="this.parentElement.querySelector('.trending').scrollBy({left: -700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="trending">
+                {% for movie in recommended_language_movies %}
+                <div class="t-item" onclick="window.location.href='{% url 'movie' movie.movie_id %}'" style="cursor: pointer;">
+                    <div class="t-item-image-wrapper">
+                        <img src="{{ movie.movie_image.url }}" alt="{{ movie.movie_name }}" loading="lazy" decoding="async">
+                        <span class="featured-badge">{{ preferred_language.language_name }}</span>
                     </div>
-                    <!-- Floating Play Button -->
-                    <a href="{% url 'webseries_detail' ws.webseries_id %}#player" class="btn-play-float" onclick="event.stopPropagation(); window.location.href=this.href;">
-                        <i class="fa-solid fa-play"></i>
-                    </a>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-        <button class="row-nav next" onclick="this.parentElement.querySelector('.webseries-grid').scrollBy({left: 800, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
-    </div>
-</section>
-{% endif %}
-
-<!-- Featured Webseries Section -->
-{% if featured_webseries %}
-<section class="webseries-section fade-in-up" style="background: linear-gradient(180deg, #0a0606 0%, #1a0808 50%, #0a0606 100%); padding: 60px 4rem;">
-    <div class="webseries-header">
-        <h2>✨ Featured Picks</h2>
-    </div>
-    <div class="row-container">
-        <button class="row-nav prev" onclick="this.parentElement.querySelector('.webseries-grid').scrollBy({left: -800, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
-        <div class="webseries-grid">
-            {% for ws in featured_webseries %}
-            <div class="webseries-card" onclick="window.location.href='{% url 'webseries_detail' ws.webseries_id %}'" style="cursor: pointer;">
-                <div class="webseries-poster">
-                    <span class="webseries-badge" style="background: #ffd700; color: #000;">Award Winning</span>
-                    <img src="{{ ws.poster.url }}" alt="{{ ws.title }}">
-                    <div class="webseries-poster-overlay"></div>
-                </div>
-                <div class="webseries-info">
-                    <h3 class="webseries-title">{{ ws.title }}</h3>
-                    <div class="webseries-meta">
-                        <span>{{ ws.year }}</span>
-                        <span>•</span>
-                        <span>{{ ws.language.language_name }}</span>
+                    <div class="ax-card-quick-actions">
+                        <button type="button" class="ax-card-action-btn js-card-wl" title="Save to My List"
+                            data-wl-id="{{ movie.movie_id }}" data-wl-type="movie"
+                            data-title="{{ movie.movie_name }}" data-image="{{ movie.movie_image.url }}"
+                            data-meta="{{ movie.movie_duration }}" data-url="{% url 'movie' movie.movie_id %}">
+                            <i class="fa-regular fa-bookmark"></i>
+                        </button>
+                        <button type="button" class="ax-card-action-btn js-card-qv" title="Quick View"
+                            data-id="{{ movie.movie_id }}" data-type="movie"
+                            data-title="{{ movie.movie_name }}" data-image="{{ movie.movie_image.url }}"
+                            data-description="{{ movie.movie_description }}" data-year="{{ movie.movie_release_date }}"
+                            data-duration="{{ movie.movie_duration }}" data-rating="{{ movie.movie_rating }}"
+                            data-genre="{% if movie.category %}{{ movie.category.cat_name }}{% endif %}"
+                            data-director="{{ movie.movie_director }}" data-cast="{{ movie.movie_star }}"
+                            data-url="{% url 'movie' movie.movie_id %}" data-watch-url="{% url 'movie' movie.movie_id %}#player">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
                     </div>
-                    <a href="{% url 'webseries_detail' ws.webseries_id %}#player" class="btn-play-float" onclick="event.stopPropagation(); window.location.href=this.href;">
-                        <i class="fa-solid fa-circle-info"></i>
-                    </a>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-        <button class="row-nav next" onclick="this.parentElement.querySelector('.webseries-grid').scrollBy({left: 800, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
-    </div>
-</section>
-{% endif %}
-
-<!-- Latest Webseries Section -->
-{% if latest_webseries %}
-<section class="webseries-section fade-in-up">
-    <div class="webseries-header">
-        <h2>🆕 Recently Added</h2>
-    </div>
-    <div class="row-container">
-        <button class="row-nav prev" onclick="this.parentElement.querySelector('.webseries-grid').scrollBy({left: -800, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
-        <div class="webseries-grid">
-            {% for ws in latest_webseries %}
-            <div class="webseries-card" onclick="window.location.href='{% url 'webseries_detail' ws.webseries_id %}'" style="cursor: pointer;">
-                <div class="webseries-poster">
-                    <span class="webseries-badge" style="background: #46d369;">New Release</span>
-                    <img src="{{ ws.poster.url }}" alt="{{ ws.title }}">
-                    <div class="webseries-poster-overlay"></div>
-                </div>
-                <div class="webseries-info">
-                    <h3 class="webseries-title">{{ ws.title }}</h3>
-                    <div class="webseries-meta">
-                        <span>{{ ws.year }}</span>
-                        <span>•</span>
-                        <span>{{ ws.episode_count }} Episodes</span>
+                    <div class="info">
+                        <div class="title">{{ movie.movie_name }}</div>
+                        <div class="year">{{ movie.movie_release_date }} • {{ movie.movie_duration }}</div>
+                        <a href="{% url 'movie' movie.movie_id %}#player" class="btn-play-float" onclick="event.stopPropagation();"><i class="fa-solid fa-play"></i></a>
                     </div>
-                    <a href="{% url 'webseries_detail' ws.webseries_id %}#player" class="btn-play-float" onclick="event.stopPropagation(); window.location.href=this.href;">
-                        <i class="fa-solid fa-play"></i>
-                    </a>
                 </div>
+                {% endfor %}
             </div>
-            {% endfor %}
+            <button class="row-nav next" onclick="this.parentElement.querySelector('.trending').scrollBy({left: 700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
         </div>
-        <button class="row-nav next" onclick="this.parentElement.querySelector('.webseries-grid').scrollBy({left: 800, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
-    </div>
-</section>
-{% endif %}
+    </section>
+    {% endif %}
 
-<!-- Trending Songs Section -->
-{% if recent_songs %}
-<section class="webseries-section fade-in-up">
-    <div class="webseries-header">
-        <h2>🎵 Latest Songs</h2>
-        <a href="{% url 'songs_list' %}" style="color: var(--primary-color); text-decoration: none; font-weight: 600;">View All <i class="fa-solid fa-chevron-right"></i></a>
-    </div>
-    <div class="row-container">
-        <button class="row-nav prev" onclick="this.parentElement.querySelector('.webseries-grid').scrollBy({left: -800, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
-        <div class="webseries-grid">
-            {% for song in recent_songs %}
-            <div class="webseries-card" onclick="window.location.href='{% url 'songs_list' %}'" style="cursor: pointer;">
-                <div class="webseries-poster" style="aspect-ratio: 1/1;">
-                    <span class="webseries-badge">Song</span>
-                    <img src="{% if song.cover_image %}{{ song.cover_image.url }}{% else %}{% static 'images/logo/amanix_song_logo.png' %}{% endif %}" alt="{{ song.title }}" style="object-fit: cover;">
-                    <div class="webseries-poster-overlay"></div>
-                </div>
-                <div class="webseries-info">
-                    <h3 class="webseries-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ song.title }}</h3>
-                    <div class="webseries-meta" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                        <span>{% if song.singers.all %}{% for s in song.singers.all %}{{ s.artist_name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}Unknown Artist{% endif %}</span>
+    <div id="movies" style="scroll-margin-top: 90px;"></div>
+
+    <!-- Category-wise Movies -->
+    {% for category in categories %}
+        {% if category.movies.all %}
+        <section class="section-trending fade-in-up" id="cat-{{ category.cat_id }}" style="scroll-margin-top: 96px;">
+            <div class="webseries-header">
+                <h2><i class="fa-solid fa-film" style="color:var(--primary-color);"></i> {{ category.cat_name }} Cinema</h2>
+                <a href="{% url 'movies_list' %}" class="ax-view-all-pill">View All <i class="fa-solid fa-chevron-right"></i></a>
+            </div>
+            <div class="row-container">
+                <button class="row-nav prev" onclick="this.parentElement.querySelector('.trending').scrollBy({left: -700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
+                <div class="trending">
+                    {% for movie in category.movies.all %}
+                    <div class="t-item" onclick="window.location.href='{% url 'movie' movie.movie_id %}'" style="cursor: pointer;">
+                        <div class="t-item-image-wrapper">
+                            <img src="{{ movie.movie_image.url }}" alt="{{ movie.movie_name }}" loading="lazy" decoding="async">
+                            <span class="featured-badge">{{ category.cat_name }}</span>
+                        </div>
+                        <div class="ax-card-quick-actions">
+                            <button type="button" class="ax-card-action-btn js-card-wl" title="Save to My List"
+                                data-wl-id="{{ movie.movie_id }}" data-wl-type="movie"
+                                data-title="{{ movie.movie_name }}" data-image="{{ movie.movie_image.url }}"
+                                data-meta="{{ movie.movie_duration }}" data-url="{% url 'movie' movie.movie_id %}">
+                                <i class="fa-regular fa-bookmark"></i>
+                            </button>
+                            <button type="button" class="ax-card-action-btn js-card-qv" title="Quick View"
+                                data-id="{{ movie.movie_id }}" data-type="movie"
+                                data-title="{{ movie.movie_name }}" data-image="{{ movie.movie_image.url }}"
+                                data-description="{{ movie.movie_description }}" data-year="{{ movie.movie_release_date }}"
+                                data-duration="{{ movie.movie_duration }}" data-rating="{{ movie.movie_rating }}"
+                                data-genre="{{ category.cat_name }}"
+                                data-director="{{ movie.movie_director }}" data-cast="{{ movie.movie_star }}"
+                                data-url="{% url 'movie' movie.movie_id %}" data-watch-url="{% url 'movie' movie.movie_id %}#player">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                        <div class="info">
+                            <div class="title">{{ movie.movie_name }}</div>
+                            <div class="year">{{ movie.movie_release_date }} • {{ movie.movie_duration }}</div>
+                            <a href="{% url 'movie' movie.movie_id %}#player" class="btn-play-float" onclick="event.stopPropagation();"><i class="fa-solid fa-play"></i></a>
+                        </div>
                     </div>
-                    <!-- Floating Play Button -->
-                    <a href="{% url 'songs_list' %}" class="btn-play-float" onclick="event.stopPropagation(); window.location.href=this.href;">
-                        <i class="fa-solid fa-play"></i>
-                    </a>
+                    {% endfor %}
                 </div>
+                <button class="row-nav next" onclick="this.parentElement.querySelector('.trending').scrollBy({left: 700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
             </div>
-            {% endfor %}
+        </section>
+        {% endif %}
+    {% endfor %}
+
+    <div id="webseries" style="scroll-margin-top: 90px;"></div>
+
+    <!-- Trending Webseries -->
+    {% if trending_webseries %}
+    <section class="webseries-section fade-in-up">
+        <div class="webseries-header">
+            <h2><i class="fa-solid fa-fire" style="color:var(--gold-accent);"></i> Trending Originals</h2>
+            <a href="{% url 'webseries_list' %}" class="ax-view-all-pill">View All <i class="fa-solid fa-chevron-right"></i></a>
         </div>
-        <button class="row-nav next" onclick="this.parentElement.querySelector('.webseries-grid').scrollBy({left: 800, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
-    </div>
-</section>
-{% endif %}
-
-<!-- Movie Events Section -->
-{% if movie_events %}
-<section class="section-trending fade-in-up" style="margin-bottom: 2rem;">
-    <div class="webseries-header">
-        <h2>🎟️ Movie Events & Premieres</h2>
-    </div>
-    <div class="row-container">
-        <button class="row-nav prev" onclick="this.parentElement.querySelector('.trending').scrollBy({left: -800, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
-        <div class="trending">
-            {% for event in movie_events %}
-            <div class="t-item" style="min-width: 280px; max-width: 280px; border-radius: 30px;">
-                <div class="t-item-image-wrapper">
-                    {% if event.movie.movie_image %}
-                    <img src="{{ event.movie.movie_image.url }}" alt="{{ event.title }}" style="filter: brightness(0.6);">
-                    {% endif %}
-                    <span class="featured-badge" style="background: #e50914;">{{ event.get_event_type_display }}</span>
+        <div class="row-container">
+            <button class="row-nav prev" onclick="this.parentElement.querySelector('.webseries-grid').scrollBy({left: -700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="webseries-grid">
+                {% for ws in trending_webseries %}
+                <div class="webseries-card" onclick="window.location.href='{% url 'webseries_detail' ws.webseries_id %}'" style="cursor: pointer;">
+                    <div class="webseries-poster">
+                        <span class="webseries-badge" style="background: linear-gradient(135deg, rgba(240,207,133,0.92), rgba(217,56,90,0.88)); color:#09090d;">Trending #{{ forloop.counter }}</span>
+                        <img src="{{ ws.poster.url }}" alt="{{ ws.title }}" loading="lazy" decoding="async">
+                        <div class="webseries-poster-overlay"></div>
+                    </div>
+                    <div class="ax-card-quick-actions">
+                        <button type="button" class="ax-card-action-btn js-card-wl" title="Save to My List"
+                            data-wl-id="{{ ws.webseries_id }}" data-wl-type="series"
+                            data-title="{{ ws.title }}" data-image="{{ ws.poster.url }}"
+                            data-meta="{{ ws.episode_count }} Episodes" data-url="{% url 'webseries_detail' ws.webseries_id %}">
+                            <i class="fa-regular fa-bookmark"></i>
+                        </button>
+                        <button type="button" class="ax-card-action-btn js-card-qv" title="Quick View"
+                            data-id="{{ ws.webseries_id }}" data-type="series"
+                            data-title="{{ ws.title }}" data-image="{{ ws.poster.url }}"
+                            data-description="{{ ws.short_description|default:ws.description }}"
+                            data-year="{{ ws.year }}" data-duration="{{ ws.episode_count }} Episodes"
+                            data-rating="{{ ws.rating }}" data-genre="{{ ws.genres_display }}"
+                            data-cast="{{ ws.cast }}"
+                            data-url="{% url 'webseries_detail' ws.webseries_id %}" data-watch-url="{% url 'webseries_detail' ws.webseries_id %}">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                    <div class="webseries-info">
+                        <h3 class="webseries-title">{{ ws.title }}</h3>
+                        <div class="webseries-meta">
+                            <span>{{ ws.year }}</span>
+                            <span>•</span>
+                            <span>{{ ws.episode_count }} Ep</span>
+                        </div>
+                        <a href="{% url 'webseries_detail' ws.webseries_id %}" class="btn-play-float" onclick="event.stopPropagation();">
+                            <i class="fa-solid fa-play"></i>
+                        </a>
+                    </div>
                 </div>
-                <div class="info">
-                    <div class="title">{{ event.title }}</div>
-                    <div class="year"><i class="fa-regular fa-calendar-days"></i> {{ event.start_time|date:"M d, Y • h:i A" }}</div>
-                    
-                    {% if event.movie %}
-                    <a href="{% url 'movie' event.movie.movie_id %}" class="btn-play-float">
-                        <i class="fa-solid fa-play"></i>
-                    </a>
-                    {% endif %}
-                </div>
+                {% endfor %}
             </div>
-            {% endfor %}
+            <button class="row-nav next" onclick="this.parentElement.querySelector('.webseries-grid').scrollBy({left: 700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
         </div>
-        <button class="row-nav next" onclick="this.parentElement.querySelector('.trending').scrollBy({left: 800, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
-    </div>
-</section>
-{% endif %}
+    </section>
+    {% endif %}
 
-<!-- Webseries Events Section -->
-{% if webseries_events %}
-<section class="section-trending fade-in-up" style="margin-bottom: 6rem;">
-    <div class="webseries-header">
-        <h2>🔔 Web Series Events & Premieres</h2>
-    </div>
-    <div class="row-container">
-        <button class="row-nav prev" onclick="this.parentElement.querySelector('.trending').scrollBy({left: -800, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
-        <div class="trending">
-            {% for event in webseries_events %}
-            <div class="t-item" style="min-width: 280px; max-width: 280px; border-radius: 30px;">
-                <div class="t-item-image-wrapper">
-                    {% if event.webseries.poster %}
-                    <img src="{{ event.webseries.poster.url }}" alt="{{ event.title }}" style="filter: brightness(0.6);">
-                    {% endif %}
-                    <span class="featured-badge" style="background: #e50914;">{{ event.get_status_display }}</span>
-                </div>
-                <div class="info">
-                    <div class="title">{{ event.title }}</div>
-                    <div class="year"><i class="fa-regular fa-calendar-days"></i> {{ event.start_time|date:"M d, Y • h:i A" }}</div>
-                    
-                    {% if event.cta_url %}
-                    <a href="{{ event.cta_url }}" class="btn-play-float">
-                        <i class="fa-solid fa-bell"></i>
-                    </a>
-                    {% endif %}
-                </div>
-            </div>
-            {% endfor %}
+    <!-- Featured Webseries Luxury Band -->
+    {% if featured_webseries %}
+    <section class="ax-featured-band fade-in-up">
+        <div class="webseries-header">
+            <h2><i class="fa-solid fa-crown" style="color:var(--gold-accent);"></i> Prestige Featured Picks</h2>
+            <a href="{% url 'webseries_list' %}" class="ax-view-all-pill">All Series <i class="fa-solid fa-chevron-right"></i></a>
         </div>
-        <button class="row-nav next" onclick="this.parentElement.querySelector('.trending').scrollBy({left: 800, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
-    </div>
-</section>
-{% endif %}
-
-<!-- ////////////// footer//////////////? -->
-    <footer class="footer fade-in-up">
-        <div class="footer-container">
-             <div class="footer-left">
-                <img src="{% static 'images/logo/LOGO3.png' %}" alt="Amanix Logo" style="filter: brightness(1.2); opacity: 1;">
-                <p>Stream your favorite movies and shows anytime, anywhere.</p>
-              </div> 
-            <!-- Quick Links -->
-            <div class="footer-section">
-                <h4>Quick Links</h4>
-                <ul>
-                    <li><a href="#">Home</a></li>
-                    <li><a href="#">Movies</a></li>
-                    <li><a href="#">TV Shows</a></li>
-                    <li><a href="#">Channels</a></li>
-                </ul>
-            </div>
-
-            <!-- Help & Support -->
-            <div class="footer-section">
-                <h4>Help & Support</h4>
-                <ul>
-                    <li><a href="{% url 'about' %}">About Us</a></li>
-                    <li><a href="{% url 'contact' %}">Contact Us</a></li>
-                    <li><a href="{% url 'app_feedback_page' %}">App Feedback</a></li>
-                    <li><a href="{% url 'terms' %}">Terms of Use</a></li>
-                    <li><a href="{% url 'privacy_policy' %}">Privacy Policy</a></li>
-                </ul>
-            </div>
-
-            <!-- Follow Us -->
-            <div class="footer-section">
-                <h4>Follow Us</h4>
-                <div class="social-icons">
-                    <a href="https://facebook.com/" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
-                    <a href="https://x.com/" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
-                    <a href="https://www.instagram.com/" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-                    <a href="https://www.youtube.com/results?search_query=movies" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+        <div class="row-container">
+            <button class="row-nav prev" onclick="this.parentElement.querySelector('.webseries-grid').scrollBy({left: -700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="webseries-grid">
+                {% for ws in featured_webseries %}
+                <div class="webseries-card" onclick="window.location.href='{% url 'webseries_detail' ws.webseries_id %}'" style="cursor: pointer;">
+                    <div class="webseries-poster">
+                        <span class="webseries-badge" style="background: linear-gradient(135deg, #f3ce86, #c68a32); color: #09090d;">Award Pick</span>
+                        <img src="{{ ws.poster.url }}" alt="{{ ws.title }}" loading="lazy" decoding="async">
+                        <div class="webseries-poster-overlay"></div>
+                    </div>
+                    <div class="ax-card-quick-actions">
+                        <button type="button" class="ax-card-action-btn js-card-wl" title="Save to My List"
+                            data-wl-id="{{ ws.webseries_id }}" data-wl-type="series"
+                            data-title="{{ ws.title }}" data-image="{{ ws.poster.url }}"
+                            data-meta="{{ ws.year }}" data-url="{% url 'webseries_detail' ws.webseries_id %}">
+                            <i class="fa-regular fa-bookmark"></i>
+                        </button>
+                    </div>
+                    <div class="webseries-info">
+                        <h3 class="webseries-title">{{ ws.title }}</h3>
+                        <div class="webseries-meta">
+                            <span>{{ ws.year }}</span>
+                            {% if ws.language %}<span>•</span><span>{{ ws.language.language_name }}</span>{% endif %}
+                        </div>
+                        <a href="{% url 'webseries_detail' ws.webseries_id %}" class="btn-play-float" onclick="event.stopPropagation();">
+                            <i class="fa-solid fa-play"></i>
+                        </a>
+                    </div>
                 </div>
+                {% endfor %}
             </div>
+            <button class="row-nav next" onclick="this.parentElement.querySelector('.webseries-grid').scrollBy({left: 700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
         </div>
+    </section>
+    {% endif %}
 
-        <!-- Footer Bottom -->
-        <div class="footer-bottom">
-            <p>&copy; 2025 Amanix. All rights reserved. | <a href="{% url 'privacy_policy' %}">Privacy Policy</a> | <a href="{% url 'terms' %}">Terms of Use</a></p>
+    <!-- Latest Webseries -->
+    {% if latest_webseries %}
+    <section class="webseries-section fade-in-up">
+        <div class="webseries-header">
+            <h2><i class="fa-solid fa-sparkles" style="color:var(--ax-emerald);"></i> Recently Added Series</h2>
+            <a href="{% url 'webseries_list' %}" class="ax-view-all-pill">View All <i class="fa-solid fa-chevron-right"></i></a>
         </div>
-    </footer>
+        <div class="row-container">
+            <button class="row-nav prev" onclick="this.parentElement.querySelector('.webseries-grid').scrollBy({left: -700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="webseries-grid">
+                {% for ws in latest_webseries %}
+                <div class="webseries-card" onclick="window.location.href='{% url 'webseries_detail' ws.webseries_id %}'" style="cursor: pointer;">
+                    <div class="webseries-poster">
+                        <span class="webseries-badge" style="background: rgba(52, 211, 153, 0.88); color: #05130d;">New Release</span>
+                        <img src="{{ ws.poster.url }}" alt="{{ ws.title }}" loading="lazy" decoding="async">
+                        <div class="webseries-poster-overlay"></div>
+                    </div>
+                    <div class="webseries-info">
+                        <h3 class="webseries-title">{{ ws.title }}</h3>
+                        <div class="webseries-meta">
+                            <span>{{ ws.year }}</span>
+                            <span>•</span>
+                            <span>{{ ws.episode_count }} Ep</span>
+                        </div>
+                        <a href="{% url 'webseries_detail' ws.webseries_id %}" class="btn-play-float" onclick="event.stopPropagation();">
+                            <i class="fa-solid fa-play"></i>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <button class="row-nav next" onclick="this.parentElement.querySelector('.webseries-grid').scrollBy({left: 700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Latest Songs -->
+    {% if recent_songs %}
+    <section class="webseries-section fade-in-up">
+        <div class="webseries-header">
+            <h2><i class="fa-solid fa-headphones" style="color:var(--primary-color);"></i> Amanix Soundtracks</h2>
+            <a href="{% url 'songs_list' %}" class="ax-view-all-pill">Open Music Lounge <i class="fa-solid fa-chevron-right"></i></a>
+        </div>
+        <div class="row-container">
+            <button class="row-nav prev" onclick="this.parentElement.querySelector('.webseries-grid').scrollBy({left: -700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="webseries-grid">
+                {% for song in recent_songs %}
+                <div class="webseries-card" onclick="window.location.href='{% url 'songs_list' %}'" style="cursor: pointer; height: 235px; min-width: 200px; max-width: 200px;">
+                    <div class="webseries-poster">
+                        <span class="webseries-badge">Audio</span>
+                        <img src="{% if song.cover_image %}{{ song.cover_image.url }}{% else %}{% static 'images/logo/LOGO3.png' %}{% endif %}" alt="{{ song.title }}" loading="lazy" decoding="async">
+                        <div class="webseries-poster-overlay"></div>
+                    </div>
+                    <div class="webseries-info">
+                        <h3 class="webseries-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ song.title }}</h3>
+                        <div class="webseries-meta" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            <span>{% if song.singers.all %}{% for s in song.singers.all %}{{ s.artist_name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}Amanix Audio{% endif %}</span>
+                        </div>
+                        <a href="{% url 'songs_list' %}" class="btn-play-float" onclick="event.stopPropagation();">
+                            <i class="fa-solid fa-play"></i>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <button class="row-nav next" onclick="this.parentElement.querySelector('.webseries-grid').scrollBy({left: 700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Popular Artists & Stars -->
+    {% if popular_artists %}
+    <section class="section-trending fade-in-up">
+        <div class="webseries-header">
+            <h2><i class="fa-solid fa-star" style="color:var(--gold-accent);"></i> Featured Talent &amp; Icons</h2>
+            <a href="{% url 'artist_list' %}" class="ax-view-all-pill">All Artists <i class="fa-solid fa-chevron-right"></i></a>
+        </div>
+        <div class="row-container">
+            <button class="row-nav prev" onclick="this.parentElement.querySelector('.artists-slider').scrollBy({left: -700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="artists-slider">
+                {% for artist in popular_artists %}
+                <div class="artist-card" onclick="window.location.href='{% url 'artist_detail' artist.artist_id %}'">
+                    <div class="artist-card-image">
+                        <img src="{{ artist.artist_photo.url }}" alt="{{ artist.artist_name }}" loading="lazy" decoding="async">
+                    </div>
+                    <div class="artist-card-info">
+                        <h3>{{ artist.artist_name }}</h3>
+                        <p class="artist-category">{{ artist.get_category_display }}</p>
+                        <div class="artist-rating">
+                            <i class="fa-solid fa-star" style="color:var(--gold-accent);font-size:0.75rem;"></i>
+                            <span class="rating-value">{{ artist.popularity_rating }}</span>
+                            <span class="rating-label">/10</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <button class="row-nav next" onclick="this.parentElement.querySelector('.artists-slider').scrollBy({left: 700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Movie Events -->
+    {% if movie_events %}
+    <section class="section-trending fade-in-up">
+        <div class="webseries-header">
+            <h2><i class="fa-solid fa-ticket" style="color:var(--primary-color);"></i> Cinema Events &amp; Premieres</h2>
+        </div>
+        <div class="row-container">
+            <button class="row-nav prev" onclick="this.parentElement.querySelector('.trending').scrollBy({left: -700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="trending">
+                {% for event in movie_events %}
+                <div class="t-item" style="min-width: 290px; max-width: 290px; height: 220px;" {% if event.movie %}onclick="window.location.href='{% url 'movie' event.movie.movie_id %}'"{% endif %}>
+                    <div class="t-item-image-wrapper">
+                        {% if event.movie.movie_image %}
+                        <img src="{{ event.movie.movie_image.url }}" alt="{{ event.title }}" style="filter: brightness(0.65);">
+                        {% endif %}
+                        <span class="featured-badge" style="background: rgba(217,56,90,0.82);">{{ event.get_event_type_display }}</span>
+                    </div>
+                    <div class="info">
+                        <div class="title">{{ event.title }}</div>
+                        <div class="year"><i class="fa-regular fa-calendar-days"></i> {{ event.start_time|date:"M d, Y • h:i A" }}</div>
+                        {% if event.movie %}
+                        <a href="{% url 'movie' event.movie.movie_id %}" class="btn-play-float" onclick="event.stopPropagation();"><i class="fa-solid fa-play"></i></a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <button class="row-nav next" onclick="this.parentElement.querySelector('.trending').scrollBy({left: 700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Webseries Events -->
+    {% if webseries_events %}
+    <section class="section-trending fade-in-up">
+        <div class="webseries-header">
+            <h2><i class="fa-solid fa-bell" style="color:var(--gold-accent);"></i> Series Events &amp; Drops</h2>
+        </div>
+        <div class="row-container">
+            <button class="row-nav prev" onclick="this.parentElement.querySelector('.trending').scrollBy({left: -700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="trending">
+                {% for event in webseries_events %}
+                <div class="t-item" style="min-width: 290px; max-width: 290px; height: 220px;">
+                    <div class="t-item-image-wrapper">
+                        {% if event.webseries.poster %}
+                        <img src="{{ event.webseries.poster.url }}" alt="{{ event.title }}" style="filter: brightness(0.65);">
+                        {% endif %}
+                        <span class="featured-badge" style="background: rgba(217,56,90,0.82);">{{ event.get_status_display }}</span>
+                    </div>
+                    <div class="info">
+                        <div class="title">{{ event.title }}</div>
+                        <div class="year"><i class="fa-regular fa-calendar-days"></i> {{ event.start_time|date:"M d, Y • h:i A" }}</div>
+                        {% if event.cta_url %}
+                        <a href="{{ event.cta_url }}" class="btn-play-float"><i class="fa-solid fa-bell"></i></a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <button class="row-nav next" onclick="this.parentElement.querySelector('.trending').scrollBy({left: 700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+    </section>
+    {% endif %}
+
+    {% include 'footer.html' %}
+
+    <!-- Hero Horizontal 3D Stack Card Slider Controller -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const stage = document.getElementById('axHeroStage');
+            const deck = document.getElementById('axStackDeck');
+            const cards = Array.from(document.querySelectorAll('.ax-stack-card'));
+            const panels = Array.from(document.querySelectorAll('.ax-hero-panel'));
+            const dots = Array.from(document.querySelectorAll('.ax-hero-dot'));
+            const ambientImg = document.getElementById('axHeroAmbientImg');
+            const prevBtn = document.getElementById('heroPrev');
+            const nextBtn = document.getElementById('heroNext');
+
+            if (!cards.length) return;
+
+            let current = 0;
+            let timer = null;
+            let suppressClick = false;
+            const total = cards.length;
+
+            function renderStack() {
+                cards.forEach((card, idx) => {
+                    card.style.removeProperty('--drag-x');
+                    const pos = (idx - current + total) % total;
+                    if (pos === 0) {
+                        card.setAttribute('data-pos', '0');
+                    } else if (pos === 1) {
+                        card.setAttribute('data-pos', '1');
+                    } else if (total >= 3 && pos === total - 1) {
+                        card.setAttribute('data-pos', '-1');
+                    } else if (total >= 4 && pos === 2) {
+                        card.setAttribute('data-pos', '2');
+                    } else {
+                        card.setAttribute('data-pos', 'hidden');
+                    }
+                });
+
+                panels.forEach((p, idx) => p.classList.toggle('active', idx === current));
+                dots.forEach((d, idx) => d.classList.toggle('active', idx === current));
+
+                const activeBg = cards[current].dataset.bg;
+                if (ambientImg && activeBg && ambientImg.getAttribute('src') !== activeBg) {
+                    ambientImg.style.opacity = '0.35';
+                    setTimeout(() => {
+                        ambientImg.src = activeBg;
+                        ambientImg.style.opacity = '1';
+                    }, 160);
+                }
+            }
+
+            function goTo(idx) {
+                current = ((idx % total) + total) % total;
+                renderStack();
+                resetTimer();
+            }
+
+            function resetTimer() {
+                clearInterval(timer);
+                if (total > 1) {
+                    timer = setInterval(() => goTo(current + 1), 6500);
+                }
+            }
+
+            cards.forEach((card, idx) => {
+                card.addEventListener('click', (e) => {
+                    if (suppressClick) {
+                        e.preventDefault();
+                        return;
+                    }
+                    if (idx !== current) {
+                        goTo(idx);
+                    } else {
+                        const url = card.dataset.url;
+                        if (url) window.location.href = url;
+                    }
+                });
+            });
+
+            if (prevBtn) prevBtn.addEventListener('click', () => goTo(current - 1));
+            if (nextBtn) nextBtn.addEventListener('click', () => goTo(current + 1));
+            dots.forEach((dot, i) => dot.addEventListener('click', () => goTo(i)));
+
+            if (stage) {
+                stage.addEventListener('mouseenter', () => clearInterval(timer));
+                stage.addEventListener('mouseleave', resetTimer);
+            }
+
+            // Interactive Horizontal Pointer Drag + Touch Swipe on Stack Deck
+            if (deck) {
+                let startX = 0;
+                let dragging = false;
+                let moved = 0;
+
+                deck.addEventListener('pointerdown', (e) => {
+                    if (e.button !== 0 && e.pointerType === 'mouse') return;
+                    startX = e.clientX;
+                    moved = 0;
+                    dragging = true;
+                    deck.classList.add('dragging');
+                    clearInterval(timer);
+                });
+
+                window.addEventListener('pointermove', (e) => {
+                    if (!dragging) return;
+                    moved = e.clientX - startX;
+                    const activeCard = cards[current];
+                    if (activeCard) {
+                        const clamped = Math.max(-110, Math.min(110, moved));
+                        activeCard.style.setProperty('--drag-x', `${clamped}px`);
+                    }
+                });
+
+                window.addEventListener('pointerup', () => {
+                    if (!dragging) return;
+                    dragging = false;
+                    deck.classList.remove('dragging');
+                    if (Math.abs(moved) > 10) {
+                        suppressClick = true;
+                        setTimeout(() => { suppressClick = false; }, 120);
+                    }
+                    if (Math.abs(moved) > 42 && total > 1) {
+                        goTo(moved < 0 ? current + 1 : current - 1);
+                    } else {
+                        renderStack();
+                        resetTimer();
+                    }
+                });
+            }
+
+            renderStack();
+            resetTimer();
+        });
+    </script>
 
     {% if messages %}
     <script>
-        function showGlobalToast(message, isError = false) {
-            let container = document.getElementById('toast-container');
-            if (!container) {
-                container = document.createElement('div');
-                container.id = 'toast-container';
-                Object.assign(container.style, {
-                    position: 'fixed', top: '25px', right: '25px', zIndex: '99999',
-                    display: 'flex', flexDirection: 'column', gap: '12px'
-                });
-                document.body.appendChild(container);
-            }
-            
-            const toast = document.createElement('div');
-            Object.assign(toast.style, {
-                background: isError ? 'rgba(229, 9, 20, 0.95)' : 'rgba(40, 167, 69, 0.95)',
-                color: '#fff', padding: '16px 24px', borderRadius: '12px',
-                boxShadow: '0 15px 35px rgba(0,0,0,0.5)', fontWeight: '600',
-                fontSize: '1rem', backdropFilter: 'blur(10px)',
-                border: '1px solid rgba(255,255,255,0.15)', transform: 'translateX(120%)',
-                transition: 'transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
-                display: 'flex', alignItems: 'center', gap: '10px'
-            });
-            
-            toast.innerHTML = `<i class="fa-solid ${isError ? 'fa-circle-xmark' : 'fa-circle-check'}" style="font-size: 1.2rem;"></i> <span>${message}</span>`;
-            container.appendChild(toast);
-            
-            setTimeout(() => toast.style.transform = 'translateX(0)', 10);
-            setTimeout(() => {
-                toast.style.transform = 'translateX(120%)';
-                setTimeout(() => toast.remove(), 400);
-            }, 3500);
-        }
-
         document.addEventListener('DOMContentLoaded', function() {
             {% for message in messages %}
-                showGlobalToast("{{ message|escapejs }}", {% if message.tags == 'error' %}true{% else %}false{% endif %});
+                if (window.showLuxuryToast) {
+                    window.showLuxuryToast("{{ message|escapejs }}", "{% if message.tags == 'error' %}error{% else %}success{% endif %}");
+                }
             {% endfor %}
         });
     </script>
     {% endif %}
 
 </body>
-
-<script src="{% static 'js/slider.js' %}"></script>
-<script src="{% static 'js/search.js' %}"></script>
 </html>

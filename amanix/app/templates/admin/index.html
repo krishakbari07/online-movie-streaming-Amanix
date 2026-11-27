@@ -1,0 +1,200 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static jazzmin %}
+{% get_jazzmin_ui_tweaks as jazzmin_ui %}
+
+{% block bodyclass %}{{ block.super }} dashboard{% endblock %}
+
+{% block content_title %}
+    <span class="ax-dash-heading"><i class="fas fa-wand-magic-sparkles me-2" style="color:#f0cf85;"></i> Amanix Spatial Control Center</span>
+{% endblock %}
+
+{% block breadcrumbs %}
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'admin:index' %}">{% trans 'Home' %}</a></li>
+        <li class="breadcrumb-item active">{% trans 'Control Center' %}</li>
+    </ol>
+{% endblock %}
+
+{% block content %}
+    <!-- iOS 27 Executive Liquid Glass KPI Strip -->
+    <div class="col-12 mb-4">
+        <div class="ax-kpi-grid" id="axAdminKpiGrid">
+            <div class="ax-kpi-tile ax-ios-stagger" style="--stagger-delay:0ms;">
+                <div class="ax-kpi-icon ax-kpi-icon--gold"><i class="fas fa-indian-rupee-sign"></i></div>
+                <div class="ax-kpi-copy">
+                    <span class="ax-kpi-label">Total Revenue</span>
+                    <strong class="ax-kpi-val" id="kpiRevenue">—</strong>
+                    <small class="ax-kpi-sub" id="kpiVips">Active VIPs: —</small>
+                </div>
+            </div>
+            <div class="ax-kpi-tile ax-ios-stagger" style="--stagger-delay:55ms;">
+                <div class="ax-kpi-icon ax-kpi-icon--ice"><i class="fas fa-users"></i></div>
+                <div class="ax-kpi-copy">
+                    <span class="ax-kpi-label">Registered Users</span>
+                    <strong class="ax-kpi-val" id="kpiUsers">—</strong>
+                    <small class="ax-kpi-sub" id="kpiExpiring">Expiring soon: —</small>
+                </div>
+            </div>
+            <div class="ax-kpi-tile ax-ios-stagger" style="--stagger-delay:110ms;">
+                <div class="ax-kpi-icon ax-kpi-icon--rose"><i class="fas fa-clapperboard"></i></div>
+                <div class="ax-kpi-copy">
+                    <span class="ax-kpi-label">Streaming Catalog</span>
+                    <strong class="ax-kpi-val" id="kpiCatalog">—</strong>
+                    <small class="ax-kpi-sub" id="kpiSongs">Movies • Series • Audio</small>
+                </div>
+            </div>
+            <div class="ax-kpi-tile ax-ios-stagger" style="--stagger-delay:165ms;">
+                <div class="ax-kpi-icon ax-kpi-icon--emerald"><i class="fas fa-star"></i></div>
+                <div class="ax-kpi-copy">
+                    <span class="ax-kpi-label">App Experience</span>
+                    <strong class="ax-kpi-val" id="kpiRating">—</strong>
+                    <small class="ax-kpi-sub">User Feedback Pulse</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Amanix AI Admin Copilot Panel -->
+    <div class="col-12 mb-4">
+        <div class="card ax-admin-ai-card ax-ios-stagger" style="--stagger-delay:200ms;" id="axDashboardAiCard">
+            <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="ax-ai-emblem"><i class="fas fa-wand-magic-sparkles"></i></span>
+                    <div>
+                        <h5 class="card-title m-0">Amanix AI Platform Copilot</h5>
+                        <small class="text-muted">Real-time database telemetry, catalog audits, churn alerts &amp; natural-language queries</small>
+                    </div>
+                </div>
+                <div class="ax-ai-quick-pills" id="axAdminTopicBtns">
+                    <button type="button" class="ax-ai-topic-btn" data-topic="revenue"><i class="fas fa-coins"></i> Revenue &amp; VIPs</button>
+                    <button type="button" class="ax-ai-topic-btn" data-topic="audit"><i class="fas fa-stethoscope"></i> Catalog Audit</button>
+                    <button type="button" class="ax-ai-topic-btn" data-topic="feedback"><i class="fas fa-heart-pulse"></i> Feedback Pulse</button>
+                    <button type="button" class="ax-ai-topic-btn" data-topic="users"><i class="fas fa-user-check"></i> Top Users</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <form id="axAdminAiForm" class="ax-admin-ai-prompt mb-3">
+                    <i class="fas fa-wand-magic-sparkles" style="color:#f0cf85;"></i>
+                    <input type="text" id="axAdminAiInput" class="ax-admin-ai-input" placeholder="Ask AI: e.g. 'expiring VIP plans', 'missing video files', 'find Pushpa', 'low ratings'..." autocomplete="off">
+                    <button type="submit" class="btn btn-primary btn-sm px-4">Analyze</button>
+                </form>
+
+                <div class="row g-3">
+                    <div class="col-lg-6">
+                        <div class="ax-ai-subbox">
+                            <div class="ax-ai-sublabel"><i class="fas fa-bullseye me-1"></i> Proactive AI Insights</div>
+                            <div id="axAdminInsightsList" class="ax-ai-insights-list">
+                                <div class="text-muted small">Scanning platform health...</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="ax-ai-subbox">
+                            <div class="ax-ai-sublabel"><i class="fas fa-bolt me-1"></i> AI Copilot Response</div>
+                            <div id="axAdminCopilotAnswer" class="ax-ai-answer mb-2">Loading live brief...</div>
+                            <div id="axAdminCopilotMatches" class="ax-ai-matches-list"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% get_side_menu using="app_list" as dashboard_list %}
+    {% if dashboard_list %}
+        {% widthratio dashboard_list|length 2 1 as middle %}
+    {% endif %}
+
+    <div class="col-lg-9 col-12">
+        <div class="row">
+            <div class="col-md-6 col-sm-12">
+                {% for app in dashboard_list %}
+                    <div class="card mb-3 ax-ios-stagger" style="--stagger-delay:240ms;">
+                        <div class="card-header">
+                            <h5 class="m-0">{{ app.name }}</h5>
+                        </div>
+                        <div class="card-body">
+                            <table class="table table-sm">
+                                <tbody>
+                                {% for model in app.models %}
+                                    <tr>
+                                        <td>
+                                            {% if model.url %}<a href="{{ model.url }}">{{ model.name }}</a>{% else %}{{ model.name }}{% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="d-inline-flex gap-2 float-end">
+                                                {% if model.add_url %}
+                                                    <a href="{{ model.add_url }}" class="btn btn-sm {{ jazzmin_ui.button_classes.success }} addlink">{% trans 'Add' %}</a>
+                                                {% endif %}
+                                                {% if model.url %}
+                                                    {% if model.view_only %}
+                                                        <a href="{{ model.url }}" class="btn btn-sm {{ jazzmin_ui.button_classes.info }} viewlink">{% trans 'View' %}</a>
+                                                    {% else %}
+                                                        <a href="{{ model.url }}" class="btn btn-sm {{ jazzmin_ui.button_classes.info }} changelink">{% if model.custom %}{% trans 'Go' %}{% else %}{% trans 'Change' %}{% endif %}</a>
+                                                    {% endif %}
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    {% if forloop.counter == middle|add:"0" %}
+                    </div>
+                    <div class="col-md-6 col-sm-12">
+                    {% endif %}
+
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-12">
+        <div id="content-related">
+            <div class="module card p-3" id="recent-actions-module">
+                <h4 class="mb-3">{% trans 'Recent actions' %}</h4>
+                {% load log %}
+                {% get_admin_log 6 as admin_log for_user user %}
+                {% if not admin_log %}
+                    <p>{% trans 'None available' %}</p>
+                {% else %}
+                    <div class="timeline">
+                        {% for entry in admin_log %}
+                            <div>
+                                {% if entry.is_change %}
+                                    <i class="fas fa-edit bg-gray text-xs"></i>
+                                {% elif entry.is_deletion %}
+                                    <i class="fas fa-trash bg-danger text-xs"></i>
+                                {% elif entry.is_addition %}
+                                    <i class="fas fa-plus-circle bg-success text-xs"></i>
+                                {% endif %}
+
+                                <div class="timeline-item">
+                                    <span class="time"><i class="fas fa-clock"></i> {% blocktrans with timesince=entry.action_time|timesince %}{{ timesince }} ago{% endblocktrans %}</span>
+                                    <h3 class="timeline-header no-border">
+                                        {% if entry.is_deletion or not entry.get_admin_url %}
+                                            {{ entry.object_repr }}
+                                        {% else %}
+                                            <a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>
+                                        {% endif %}
+
+                                        {% if entry.model %}
+                                            <span class="mini quiet">
+                                                {% filter capfirst %}
+                                                    {{ entry.model }}
+                                                {% endfilter %}
+                                            </span>
+                                        {% endif %}
+                                    </h3>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

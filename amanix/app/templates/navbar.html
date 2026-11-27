@@ -1,6 +1,82 @@
 {% load static %}
 
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="{% static 'css/liquid_glass.css' %}">
 <link rel="stylesheet" href="{% static 'css/navbar.css' %}">
+
+<!-- Scroll Progress Bar & Back-to-Top Liquid Glass Orb -->
+<div class="ax-scroll-progress" id="axScrollProgress" aria-hidden="true"></div>
+<button type="button" class="ax-back-to-top" id="axBackToTop" aria-label="Back to top" title="Back to top">
+    <i class="fa-solid fa-arrow-up"></i>
+</button>
+
+<!-- Ambient Luxury Cinema Aurora Background -->
+<div class="ax-ambient-canvas" aria-hidden="true">
+    <div class="ax-ambient-orb ax-ambient-orb--crimson"></div>
+    <div class="ax-ambient-orb ax-ambient-orb--gold"></div>
+    <div class="ax-ambient-orb ax-ambient-orb--indigo"></div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     DESKTOP FLOATING TOP GLASS HEADER BAR
+     ════════════════════════════════════════════════════════ -->
+<header class="ax-topbar" id="axTopbar">
+    <div class="ax-topbar-left">
+        <a href="{% url 'index' %}" class="ax-brand-pill">
+            <img src="{% static 'images/logo/LOGO3.png' %}" alt="Amanix">
+            <span class="ax-brand-badge">4K Cinema</span>
+        </a>
+        <nav class="ax-topbar-nav" aria-label="Quick navigation">
+            <a href="{% url 'index' %}" class="ax-top-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}">Home</a>
+            <a href="{% url 'movies_list' %}" class="ax-top-link {% if request.resolver_match.url_name == 'movies_list' or request.resolver_match.url_name == 'movies_by_language' %}active{% endif %}">Movies</a>
+            <a href="{% url 'webseries_list' %}" class="ax-top-link {% if request.resolver_match.url_name == 'webseries_list' or request.resolver_match.url_name == 'webseries_by_language' %}active{% endif %}">Series</a>
+            <a href="{% url 'songs_list' %}" class="ax-top-link {% if request.resolver_match.url_name == 'songs_list' %}active{% endif %}">Music</a>
+            <a href="{% url 'artist_list' %}" class="ax-top-link {% if request.resolver_match.url_name == 'artist_list' %}active{% endif %}">Actors</a>
+        </nav>
+    </div>
+
+    <div class="ax-topbar-right">
+        <button type="button" class="ax-spotlight-trigger js-open-spotlight" title="Quick Search (Ctrl+K)">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <span>Search cinema...</span>
+            <span class="ax-kbd">Ctrl K</span>
+        </button>
+
+        <button type="button" class="ax-ai-nav-pill js-open-ai" title="Amanix AI Concierge (Ctrl+I)">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>Ask AI</span>
+        </button>
+
+        <button type="button" class="ax-icon-btn js-open-watchlist" title="My Watchlist">
+            <i class="fa-regular fa-bookmark"></i>
+            <span class="ax-badge-count" id="axWatchlistBadge">0</span>
+        </button>
+
+        {% if not has_paid %}
+        <a href="{% url 'subscription' %}" class="ax-plan-cta">
+            <i class="fa-solid fa-crown"></i>
+            <span>Go VIP</span>
+        </a>
+        {% endif %}
+
+        {% if is_login %}
+            <button type="button" class="ax-icon-btn" id="axTopProfileBtn" title="Profile">
+                {% if profile_image %}
+                    <img src="{{ profile_image }}" alt="Profile" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
+                {% else %}
+                    <i class="fa-regular fa-user"></i>
+                {% endif %}
+            </button>
+        {% else %}
+            <a href="{% url 'login' %}" class="lg-pill lg-pill--accent" style="padding:8px 16px;">
+                <i class="fa-solid fa-right-to-bracket"></i> Sign In
+            </a>
+        {% endif %}
+    </div>
+</header>
 
 <!-- ════════════════════════════════════════════════════════
      MOBILE TOP BAR
@@ -12,9 +88,15 @@
         </a>
     </div>
     <div class="mobile-actions">
-        <a href="{% url 'search_movies' %}" class="mobile-search-btn">
+        <button type="button" class="mobile-search-btn js-open-ai" aria-label="Amanix AI" style="border:none;cursor:pointer;">
+            <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--gold);"></i>
+        </button>
+        <button type="button" class="mobile-search-btn js-open-spotlight" aria-label="Search" style="border:none;cursor:pointer;">
             <i class="fa-solid fa-magnifying-glass"></i>
-        </a>
+        </button>
+        <button type="button" class="mobile-search-btn js-open-watchlist" aria-label="Watchlist" style="border:none;cursor:pointer;">
+            <i class="fa-regular fa-bookmark"></i>
+        </button>
         {% if is_login %}
             <a href="javascript:void(0)" id="popup-mobile" class="mobile-profile-btn">
                 {% if profile_image %}
@@ -37,93 +119,98 @@
 <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
 <!-- ════════════════════════════════════════════════════════
-     SIDEBAR
+     FLOATING FUTURISTIC LIQUID GLASS SIDEBAR DOCK
      ════════════════════════════════════════════════════════ -->
-<nav class="sidebar" id="mainSidebar">
+<nav class="sidebar" id="mainSidebar" aria-label="Primary Sidebar Navigation">
 
-    <!-- ── Logo ─────────────────────────────────────────────── -->
     <div class="logo">
         <a href="{% url 'index' %}">
             <img src="{% static 'images/logo/LOGO3.png' %}" alt="Amanix Logo">
+            <span class="logo-wordmark">Amanix</span>
         </a>
+        <button type="button" class="sidebar-pin-btn" id="sidebarPinBtn" title="Pin / Unpin Sidebar">
+            <i class="fa-solid fa-thumbtack"></i>
+        </button>
     </div>
 
-    <!-- ── Main nav links ───────────────────────────────── -->
     <ul class="nav-links">
 
         <li class="nav-item">
-            <a href="{% url 'index' %}" class="nav-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}">
+            <a href="{% url 'index' %}" class="nav-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}" title="Home">
                 <i class="fa-solid fa-house"></i>
                 <span class="nav-text">Home</span>
             </a>
-            <span class="nav-tooltip">Home</span>
         </li>
 
         <li class="nav-item">
-            <a href="{% url 'search_movies' %}" class="nav-link {% if request.resolver_match.url_name == 'search_movies' %}active{% endif %}">
-                <i class="fa-solid fa-magnifying-glass"></i>
-                <span class="nav-text">Search</span>
+            <a href="{% url 'search_movies' %}" class="nav-link {% if request.resolver_match.url_name == 'search_movies' %}active{% endif %}" title="Explore">
+                <i class="fa-solid fa-compass"></i>
+                <span class="nav-text">Explore</span>
             </a>
-            <span class="nav-tooltip">Search</span>
         </li>
 
         <li class="nav-item">
-            <a href="{% url 'webseries_list' %}" class="nav-link {% if request.resolver_match.url_name == 'webseries_list' %}active{% endif %}">
-                <i class="fa-solid fa-tv"></i>
-                <span class="nav-text">Web Series</span>
-            </a>
-            <span class="nav-tooltip">Web Series</span>
-        </li>
-
-        <li class="nav-item">
-            <a href="{% url 'movies_list' %}" class="nav-link {% if request.resolver_match.url_name == 'movies_list' %}active{% endif %}">
+            <a href="{% url 'movies_list' %}" class="nav-link {% if request.resolver_match.url_name == 'movies_list' or request.resolver_match.url_name == 'movies_by_language' %}active{% endif %}" title="Movies">
                 <i class="fa-solid fa-film"></i>
                 <span class="nav-text">Movies</span>
             </a>
-            <span class="nav-tooltip">Movies</span>
         </li>
 
         <li class="nav-item">
-            <a href="{% url 'artist_list' %}" class="nav-link {% if request.resolver_match.url_name == 'artist_list' %}active{% endif %}">
-                <i class="fa-solid fa-users"></i>
+            <a href="{% url 'webseries_list' %}" class="nav-link {% if request.resolver_match.url_name == 'webseries_list' or request.resolver_match.url_name == 'webseries_by_language' %}active{% endif %}" title="Web Series">
+                <i class="fa-solid fa-tv"></i>
+                <span class="nav-text">Web Series</span>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a href="{% url 'songs_list' %}" class="nav-link {% if request.resolver_match.url_name == 'songs_list' %}active{% endif %}" title="Music">
+                <i class="fa-solid fa-music"></i>
+                <span class="nav-text">Music</span>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a href="{% url 'artist_list' %}" class="nav-link {% if request.resolver_match.url_name == 'artist_list' %}active{% endif %}" title="Actors">
+                <i class="fa-solid fa-user-group"></i>
                 <span class="nav-text">Actors</span>
             </a>
-            <span class="nav-tooltip">Actors</span>
-        </li>
-
-        <li class="nav-item">
-            <a href="{% url 'songs_list' %}" class="nav-link {% if request.resolver_match.url_name == 'songs_list' %}active{% endif %}">
-                <i class="fa-solid fa-music"></i>
-                <span class="nav-text">Songs</span>
-            </a>
-            <span class="nav-tooltip">Songs</span>
         </li>
 
     </ul>
 
-    <!-- ── Bottom: Profile / Login ──────────────────────── -->
     <div class="nav-divider"></div>
     <div class="nav-actions-bottom">
         <ul class="nav-links">
+            <li class="nav-item">
+                <a href="javascript:void(0)" class="nav-link js-open-watchlist" title="My List">
+                    <i class="fa-regular fa-bookmark" style="color: var(--ice);"></i>
+                    <span class="nav-text">My List</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'subscription' %}" class="nav-link {% if request.resolver_match.url_name == 'subscription' %}active{% endif %}" title="VIP Plans">
+                    <i class="fa-solid fa-crown" style="color: var(--gold);"></i>
+                    <span class="nav-text">VIP Plans</span>
+                </a>
+            </li>
             {% if is_login %}
                 <li class="nav-item">
-                    <a href="javascript:void(0)" class="nav-link" id="popup">
+                    <a href="javascript:void(0)" class="nav-link" id="popup" title="Profile">
                         {% if profile_image %}
-                            <img src="{{ profile_image }}" class="user-sidebar-icon">
+                            <img src="{{ profile_image }}" class="user-sidebar-icon" alt="Profile">
                         {% else %}
                             <i class="fa-regular fa-circle-user"></i>
                         {% endif %}
                         <span class="nav-text">Profile</span>
                     </a>
-                    <span class="nav-tooltip">Profile</span>
                 </li>
             {% else %}
                 <li class="nav-item">
                     <a href="{% url 'login' %}" class="nav-link">
                         <i class="fa-regular fa-circle-user"></i>
-                        <span class="nav-text">Login</span>
+                        <span class="nav-text">Sign In</span>
                     </a>
-                    <span class="nav-tooltip">Login</span>
                 </li>
             {% endif %}
         </ul>
@@ -132,7 +219,7 @@
 </nav>
 
 <!-- ════════════════════════════════════════════════════════
-     PROFILE POPUP
+     PROFILE POPUP (Liquid Glass)
      ════════════════════════════════════════════════════════ -->
 <div class="profile" id="pro">
     <div class="profile_popup">
@@ -142,31 +229,32 @@
             <img src="{{ profile_image }}" alt="Profile">
         </div>
         <span class="p_name">{{ user_name }}</span>
-        <a class="change_pic" href="{% url 'profile_pic' %}">Change Profile</a>
+        <a class="change_pic" href="{% url 'profile_pic' %}">Change Avatar</a>
 
         {% if sub_plan %}
-            <span class="p_membership">{{ sub_plan }}</span>
-            <span class="plan_end">Plan End: {{ end_date }}</span>
+            <span class="p_membership"><i class="fa-solid fa-crown"></i> {{ sub_plan }}</span>
+            <span class="plan_end">Valid until {{ end_date }}</span>
         {% else %}
-            <p>You have not purchased any subscription plan.</p>
+            <p>Unlock 4K HDR & Ad-Free Cinema.</p>
+            <a href="{% url 'subscription' %}" class="lg-pill lg-pill--gold" style="margin-bottom:10px;">Upgrade to VIP</a>
         {% endif %}
 
         {% if recent_sessions %}
         <div class="session-history">
             <div class="session-history__header">
                 <span>Recent Logins</span>
-                <span class="session-history__meta">Last 5 sessions</span>
+                <span class="session-history__meta">Last 5</span>
             </div>
             <ul class="session-history__list">
                 {% for session in recent_sessions %}
                 <li class="session-history__item">
                     <div class="session-history__time">{{ session.login_time|date:"M d, Y h:i A" }}</div>
                     <div class="session-history__details">
-                        <span class="session-history__ip">IP: {{ session.ip_address|default:"Not captured" }}</span>
+                        <span class="session-history__ip">IP: {{ session.ip_address|default:"Captured" }}</span>
                         {% if session.logout_time %}
-                            <span class="session-history__status">Signed out {{ session.logout_time|timesince:session.login_time }} later</span>
+                            <span class="session-history__status">Signed out</span>
                         {% else %}
-                            <span class="session-history__status session-history__status--active">● Active now</span>
+                            <span class="session-history__status session-history__status--active">● Active</span>
                         {% endif %}
                     </div>
                 </li>
@@ -177,85 +265,240 @@
 
         <div class="profile_logout">
             <a href="{% url 'logout' %}">
-                <div class="span_logout">Logout</div>
+                <div class="span_logout">Sign Out</div>
             </a>
         </div>
     </div>
 </div>
 
 <!-- ════════════════════════════════════════════════════════
+     COMMAND PALETTE SPOTLIGHT MODAL (Ctrl+K)
+     ════════════════════════════════════════════════════════ -->
+<div class="ax-modal-backdrop" id="axSpotlightModal" role="dialog" aria-modal="true" aria-label="Quick Search">
+    <div class="ax-spotlight-box">
+        <div class="ax-spotlight-input-wrap">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" class="ax-spotlight-input" id="axSpotlightInput" placeholder="Search movies, web series, actors, directors..." autocomplete="off">
+            <button type="button" class="ax-spotlight-close" id="axSpotlightClose">ESC</button>
+        </div>
+        <div class="ax-spotlight-results" id="axSpotlightResults">
+            <div class="ax-sp-section-label">Quick Destinations</div>
+            <a class="ax-sp-item" href="{% url 'movies_list' %}">
+                <div class="ax-sp-item-left"><div class="ax-sp-icon"><i class="fa-solid fa-film"></i></div><div>Browse All Movies</div></div>
+                <span class="ax-sp-type">Catalog</span>
+            </a>
+            <a class="ax-sp-item" href="{% url 'webseries_list' %}">
+                <div class="ax-sp-item-left"><div class="ax-sp-icon"><i class="fa-solid fa-tv"></i></div><div>Originals & Web Series</div></div>
+                <span class="ax-sp-type">Series</span>
+            </a>
+            <a class="ax-sp-item" href="{% url 'songs_list' %}">
+                <div class="ax-sp-item-left"><div class="ax-sp-icon"><i class="fa-solid fa-music"></i></div><div>Amanix Music Lounge</div></div>
+                <span class="ax-sp-type">Audio</span>
+            </a>
+            <a class="ax-sp-item" href="{% url 'artist_list' %}">
+                <div class="ax-sp-item-left"><div class="ax-sp-icon"><i class="fa-solid fa-users"></i></div><div>Featured Actors & Directors</div></div>
+                <span class="ax-sp-type">Talent</span>
+            </a>
+            <a class="ax-sp-item" href="{% url 'subscription' %}">
+                <div class="ax-sp-item-left"><div class="ax-sp-icon"><i class="fa-solid fa-crown"></i></div><div>VIP Membership Plans</div></div>
+                <span class="ax-sp-type">Plans</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     QUICK-VIEW CINEMA MODAL
+     ════════════════════════════════════════════════════════ -->
+<div class="ax-qv-backdrop" id="axQuickViewModal" role="dialog" aria-modal="true" aria-label="Quick Preview">
+    <div class="ax-qv-card">
+        <button type="button" class="ax-qv-close" id="axQvClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+        <div class="ax-qv-poster">
+            <img id="axQvImg" src="" alt="Poster">
+        </div>
+        <div class="ax-qv-body">
+            <div class="ax-qv-badges" id="axQvBadges"></div>
+            <h2 class="ax-qv-title" id="axQvTitle"></h2>
+            <p class="ax-qv-desc" id="axQvDesc"></p>
+            <div class="ax-qv-credits" id="axQvCredits"></div>
+            <div class="ax-qv-actions">
+                <a href="#" class="lg-btn lg-btn-light" id="axQvWatchBtn">
+                    <i class="fa-solid fa-play"></i> Stream Now
+                </a>
+                <button type="button" class="lg-btn" id="axQvWlBtn">
+                    <i class="fa-solid fa-plus"></i> My List
+                </button>
+                <button type="button" class="lg-btn" id="axQvShareBtn" title="Copy or share link">
+                    <i class="fa-solid fa-share-nodes"></i> Share
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     AMANIX AI CINEMA CONCIERGE (Floating Orb + Liquid Glass Modal)
+     ════════════════════════════════════════════════════════ -->
+<button type="button" class="ax-ai-orb js-open-ai" id="axAiOrb" title="Ask Amanix AI (Ctrl+I)" aria-label="Ask Amanix AI Concierge">
+    <i class="fa-solid fa-wand-magic-sparkles"></i>
+</button>
+
+<div class="ax-modal-backdrop" id="axAiModal" role="dialog" aria-modal="true" aria-label="Amanix AI Concierge">
+    <div class="ax-ai-box">
+        <div class="ax-ai-header">
+            <div class="ax-ai-brand">
+                <span class="ax-ai-badge-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                <div>
+                    <h3>Amanix AI Concierge</h3>
+                    <p>Tell me your mood, actor, vibe, or what you want to watch</p>
+                </div>
+            </div>
+            <button type="button" class="ax-qv-close" id="axAiClose" style="position:static;" aria-label="Close AI"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <form class="ax-ai-prompt-bar" id="axAiForm">
+            <i class="fa-solid fa-sparkles" style="color:var(--gold);"></i>
+            <input type="text" id="axAiInput" class="ax-ai-input" placeholder="e.g. 'intense action thriller like KGF' or 'chill romantic music'..." autocomplete="off">
+            <button type="button" id="axAiVoiceBtn" class="ax-icon-btn" title="Voice Prompt" style="display:none;width:36px;height:36px;">
+                <i class="fa-solid fa-microphone"></i>
+            </button>
+            <button type="submit" class="lg-btn lg-btn-primary" style="height:36px;min-height:36px;padding:0 18px;font-size:0.84rem;">Find</button>
+        </form>
+
+        <div class="ax-ai-moods" id="axAiTypeTabs" style="margin-bottom:-4px;">
+            <button type="button" class="ax-ai-chip ax-ai-type-btn active" data-type="auto"><i class="fa-solid fa-sparkles"></i> Smart Auto</button>
+            <button type="button" class="ax-ai-chip ax-ai-type-btn" data-type="movie"><i class="fa-solid fa-film"></i> Movies Only</button>
+            <button type="button" class="ax-ai-chip ax-ai-type-btn" data-type="series"><i class="fa-solid fa-tv"></i> Series Only</button>
+            <button type="button" class="ax-ai-chip ax-ai-type-btn" data-type="song"><i class="fa-solid fa-music"></i> Songs Only</button>
+        </div>
+
+        <div class="ax-ai-moods" id="axAiMoods">
+            <button type="button" class="ax-ai-chip" data-mood="action"><i class="fa-solid fa-bolt"></i> Action Rush</button>
+            <button type="button" class="ax-ai-chip" data-mood="thriller"><i class="fa-solid fa-mask"></i> Dark Thriller</button>
+            <button type="button" class="ax-ai-chip" data-mood="romance"><i class="fa-solid fa-heart"></i> Romantic</button>
+            <button type="button" class="ax-ai-chip" data-mood="comedy"><i class="fa-solid fa-face-laugh-beam"></i> Feel-Good</button>
+            <button type="button" class="ax-ai-chip" data-mood="chill"><i class="fa-solid fa-headphones"></i> Chill Audio</button>
+            <button type="button" class="ax-ai-chip ax-ai-chip--gold" id="axAiSurpriseBtn"><i class="fa-solid fa-dice"></i> Surprise Me</button>
+        </div>
+
+        <div class="ax-ai-status" id="axAiStatus">Ask anything or tap a mood to get instant TF-IDF semantic matches across Movies, Series &amp; Music.</div>
+        <div class="ax-ai-results" id="axAiResults"></div>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     MY WATCHLIST SLIDE-OVER GLASS DRAWER
+     ════════════════════════════════════════════════════════ -->
+<div class="ax-drawer-backdrop" id="axDrawerBackdrop"></div>
+<aside class="ax-drawer" id="axWatchlistDrawer" aria-label="My Watchlist">
+    <div class="ax-drawer-header">
+        <h3><i class="fa-solid fa-bookmark"></i> My Watchlist</h3>
+        <button type="button" class="ax-icon-btn" id="axDrawerClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="ax-drawer-list" id="axDrawerWatchlistBody"></div>
+</aside>
+
+<!-- ════════════════════════════════════════════════════════
      SCRIPTS
      ════════════════════════════════════════════════════════ -->
+<script src="{% static 'js/luxury_ui.js' %}" defer></script>
 <script>
 (function () {
     const sidebar  = document.getElementById('mainSidebar');
-    const toggle   = document.getElementById('sidebarToggle');
+    const pinBtn   = document.getElementById('sidebarPinBtn');
     const backdrop = document.getElementById('sidebarBackdrop');
     const popup    = document.getElementById('popup');
     const popupMob = document.getElementById('popup-mobile');
+    const popupTop = document.getElementById('axTopProfileBtn');
     const pro      = document.getElementById('pro');
     const closeBtn = document.getElementById('close');
 
-    let isOpen = false;
     let hoverTimeout;
+    let leaveTimeout;
 
-    /* ── Open / Close sidebar on hover ─────────────────────────── */
+    function isPinned() {
+        return sidebar && sidebar.classList.contains('pinned');
+    }
+
     function openSidebar() {
-        isOpen = true;
+        if (!sidebar) return;
         sidebar.classList.add('open');
-        backdrop.classList.add('visible');
+        if (backdrop && !isPinned()) backdrop.classList.add('visible');
     }
 
     function closeSidebar() {
-        isOpen = false;
+        if (!sidebar || isPinned()) return;
         sidebar.classList.remove('open');
-        backdrop.classList.remove('visible');
+        if (backdrop) backdrop.classList.remove('visible');
     }
 
-    sidebar.addEventListener('mouseenter', () => {
-        clearTimeout(hoverTimeout);
-        hoverTimeout = setTimeout(openSidebar, 150); // slight delay to prevent accidental opens
-    });
-
-    sidebar.addEventListener('mouseleave', () => {
-        clearTimeout(hoverTimeout);
-        closeSidebar();
-    });
-
-    if (backdrop) backdrop.addEventListener('mouseenter', () => {
-        clearTimeout(hoverTimeout);
-        closeSidebar();
-    });
-
-    /* Keyboard: Escape to close */
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') closeSidebar();
-    });
-
-    /* ── Profile popup ────────────────────────────────── */
-    function openProfile(e) {
-        e.stopPropagation();
-        if (pro) {
-            pro.style.display = 'block';
+    // Restore pinned preference cleanly
+    try {
+        if (localStorage.getItem('amanix_dock_pinned') === '1' && window.innerWidth > 768 && sidebar) {
+            sidebar.classList.add('pinned', 'open');
+            document.body.classList.add('ax-dock-pinned');
         }
+    } catch (_) {}
+
+    if (pinBtn && sidebar) {
+        pinBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const nowPinned = sidebar.classList.toggle('pinned');
+            document.body.classList.toggle('ax-dock-pinned', nowPinned);
+            if (nowPinned) {
+                sidebar.classList.add('open');
+                if (backdrop) backdrop.classList.remove('visible');
+            }
+            try { localStorage.setItem('amanix_dock_pinned', nowPinned ? '1' : '0'); } catch (_) {}
+        });
+    }
+
+    if (sidebar) {
+        sidebar.addEventListener('mouseenter', () => {
+            clearTimeout(leaveTimeout);
+            clearTimeout(hoverTimeout);
+            hoverTimeout = setTimeout(openSidebar, 80);
+        });
+        sidebar.addEventListener('mouseleave', () => {
+            clearTimeout(hoverTimeout);
+            leaveTimeout = setTimeout(closeSidebar, 140);
+        });
+    }
+
+    if (backdrop) {
+        backdrop.addEventListener('click', closeSidebar);
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            closeSidebar();
+            closeProfile();
+        }
+    });
+
+    function toggleProfile(e) {
+        e.stopPropagation();
+        if (!pro) return;
+        pro.style.display = pro.style.display === 'block' ? 'none' : 'block';
     }
     function closeProfile() {
         if (pro) pro.style.display = 'none';
     }
 
-    if (popup)    popup.addEventListener('click', openProfile);
-    if (popupMob) popupMob.addEventListener('click', openProfile);
+    if (popup)    popup.addEventListener('click', toggleProfile);
+    if (popupMob) popupMob.addEventListener('click', toggleProfile);
+    if (popupTop) popupTop.addEventListener('click', toggleProfile);
     if (closeBtn) closeBtn.addEventListener('click', closeProfile);
 
     document.addEventListener('click', function (e) {
         if (pro && pro.style.display === 'block') {
-            if (!pro.contains(e.target) && e.target !== popup && e.target !== popupMob) {
+            if (!pro.contains(e.target) && e.target !== popup && e.target !== popupMob && !popupTop?.contains(e.target)) {
                 closeProfile();
             }
         }
     });
 
-    /* ── Active link highlight ────────────────────────── */
     const currentPath = window.location.pathname;
     document.querySelectorAll('.sidebar .nav-link').forEach(function (link) {
         try {
@@ -270,23 +513,21 @@
 </script>
 
 <script>
-// Global Intersection Observer for Scroll Animations
 document.addEventListener('DOMContentLoaded', () => {
     const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
                 entry.target.classList.add('is-visible');
+                observer.unobserve(entry.target);
             }
         });
     }, {
-        threshold: 0.15,
-        rootMargin: '0px 0px -50px 0px'
+        threshold: 0.02,
+        rootMargin: '120px 0px 80px 0px'
     });
 
-    // Observe elements that already exist
     document.querySelectorAll('.fade-in-up').forEach(el => observer.observe(el));
-    
-    // Create a MutationObserver to catch dynamically added elements if needed
+
     const mutationObserver = new MutationObserver(mutations => {
         mutations.forEach(mutation => {
             mutation.addedNodes.forEach(node => {
@@ -298,7 +539,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     });
-    
+
     mutationObserver.observe(document.body, { childList: true, subtree: true });
 });
 </script>

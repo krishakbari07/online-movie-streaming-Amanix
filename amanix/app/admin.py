@@ -6,7 +6,7 @@ from django.utils.safestring import mark_safe
 from django.utils.html import format_html
 from django.contrib.admin import SimpleListFilter
 from django.shortcuts import render
-from django.core.mail import send_mail
+from django.core.mail import send_mail, get_connection
 from django.conf import settings
 from .models import (
     User,
@@ -155,55 +155,84 @@ class UserAdmin(admin.ModelAdmin):
         ('Activity', {'fields': ('created_at', 'updated_at', 'last_login_at', 'login_count')}),
     )
     date_hierarchy = 'created_at'
-    actions = ['block_users', 'delete_users_with_notification']
+    actions = ['block_users', 'unblock_users', 'delete_users_with_notification']
+
+    def _send_notification_email(self, subject, body, recipient_email):
+        if not recipient_email:
+            return
+        try:
+            connection = get_connection(fail_silently=True, timeout=5)
+            send_mail(
+                subject,
+                body,
+                settings.EMAIL_HOST_USER,
+                [recipient_email],
+                fail_silently=True,
+                connection=connection,
+            )
+        except Exception:
+            pass
 
     def block_users(self, request, queryset):
         if 'apply' in request.POST:
-            reason = request.POST.get('reason')
+            reason = (request.POST.get('reason') or '').strip()
+            if not reason:
+                self.message_user(request, "Please provide a reason before blocking users.", level='error')
+                return render(request, 'admin/action_reason.html', context={
+                    'queryset': queryset,
+                    'action_name': 'block',
+                    'action_value': 'block_users',
+                    'title': 'Block Users',
+                    'select_across': request.POST.get('select_across', '0'),
+                })
+            count = queryset.count()
             for user in queryset:
                 user.is_blocked = True
                 user.block_reason = reason
                 user.save()
-                # Send email
-                try:
-                    send_mail(
-                        'Account Blocked - Amanix',
-                        f'Dear {user.nm},\n\nYour account has been blocked for the following reason:\n{reason}\n\nContact support if you think this is a mistake.',
-                        settings.EMAIL_HOST_USER,
-                        [user.email],
-                        fail_silently=True,
-                    )
-                except Exception as e:
-                    pass 
-            self.message_user(request, f"Blocked {queryset.count()} users.")
+                self._send_notification_email(
+                    'Account Blocked - Amanix',
+                    f'Dear {user.nm},\n\nYour account has been blocked for the following reason:\n{reason}\n\nContact support if you think this is a mistake.',
+                    user.email,
+                )
+            self.message_user(request, f"Blocked {count} user(s).")
             return None
-        
+
         return render(request, 'admin/action_reason.html', context={
             'queryset': queryset,
             'action_name': 'block',
             'action_value': 'block_users',
             'title': 'Block Users',
+            'select_across': request.POST.get('select_across', '0'),
         })
     block_users.short_description = "Block selected users"
 
+    def unblock_users(self, request, queryset):
+        updated = queryset.update(is_blocked=False, block_reason='')
+        self.message_user(request, f"Unblocked {updated} user(s).")
+    unblock_users.short_description = "Unblock selected users"
+
     def delete_users_with_notification(self, request, queryset):
         if 'apply' in request.POST:
-            reason = request.POST.get('reason')
+            reason = (request.POST.get('reason') or '').strip()
+            if not reason:
+                self.message_user(request, "Please provide a reason before deleting users.", level='error')
+                return render(request, 'admin/action_reason.html', context={
+                    'queryset': queryset,
+                    'action_name': 'delete',
+                    'action_value': 'delete_users_with_notification',
+                    'title': 'Delete Users',
+                    'select_across': request.POST.get('select_across', '0'),
+                })
             count = queryset.count()
             for user in queryset:
-                # Send email before deleting
-                try:
-                    send_mail(
-                        'Account Deleted - Amanix',
-                        f'Dear {user.nm},\n\nYour account has been deleted for the following reason:\n{reason}\n\nWe are sorry to see you go.',
-                        settings.EMAIL_HOST_USER,
-                        [user.email],
-                        fail_silently=True,
-                    )
-                except Exception as e:
-                    pass
+                self._send_notification_email(
+                    'Account Deleted - Amanix',
+                    f'Dear {user.nm},\n\nYour account has been deleted for the following reason:\n{reason}\n\nWe are sorry to see you go.',
+                    user.email,
+                )
                 user.delete()
-            self.message_user(request, f"Deleted {count} users.")
+            self.message_user(request, f"Deleted {count} user(s).")
             return None
 
         return render(request, 'admin/action_reason.html', context={
@@ -211,6 +240,7 @@ class UserAdmin(admin.ModelAdmin):
             'action_name': 'delete',
             'action_value': 'delete_users_with_notification',
             'title': 'Delete Users',
+            'select_across': request.POST.get('select_across', '0'),
         })
     delete_users_with_notification.short_description = "Delete selected users with notification"
 
@@ -218,11 +248,13 @@ class UserAdmin(admin.ModelAdmin):
 class SubscriptionAdmin(admin.ModelAdmin):
     list_display = ('sub_name', 'sub_price','sub_time_limit')
     search_fields = ('sub_name',)
+    ordering = ('sub_price',)
 
 
 class CategoriesAdmin(admin.ModelAdmin):
     list_display = ('cat_id','cat_name',)
     search_fields = ('cat_name',)
+    ordering = ('cat_name',)
 
 
 @admin.register(Language)
@@ -253,6 +285,7 @@ class MoviesAdmin(admin.ModelAdmin):
     list_display = ('movie_image_thumb', 'movie_name', 'category', 'language', 'movie_rating', 'has_backdrop')
     list_filter = ('category', 'language', 'movie_rating')
     search_fields = ('movie_name', 'category__cat_name', 'language__language_name')
+    ordering = ('movie_name',)
     readonly_fields = ('movie_image_preview', 'movie_backdrop_preview')
     fieldsets = (
         ('Details', {
@@ -391,10 +424,10 @@ class PaymentAdmin(admin.ModelAdmin):
 
         # Calculate total income
         total = Payment.objects.aggregate(Sum('sub_price'))['sub_price__sum']
-        total_income = f"${total:.2f}" if total else "$0.00"
+        total_income = f"₹{total:,.2f}" if total else "₹0.00"
 
         # Add total income to the context
-        extra_context['total_income'] = mark_safe(f'<h2 style="margin: 10px 0; color:#fff">Total Income: <strong>{total_income}</strong></h2>')
+        extra_context['total_income'] = mark_safe(f'<span class="ax-admin-pill" style="font-size:0.9rem;"><i class="fas fa-indian-rupee-sign me-1"></i> Total Income: <strong>{total_income}</strong></span>')
 
         return super().changelist_view(request, extra_context=extra_context)
     
@@ -925,7 +958,7 @@ class SongAdmin(admin.ModelAdmin):
 class UserSongLikeAdmin(admin.ModelAdmin):
     list_display = ('user', 'song', 'created_at')
     list_filter = ('created_at',)
-    search_fields = ('user__username', 'song__title')
+    search_fields = ('user__nm', 'user__email', 'song__title')
 
 class PlaylistSongInline(admin.TabularInline):
     model = PlaylistSong
@@ -935,5 +968,5 @@ class PlaylistSongInline(admin.TabularInline):
 class PlaylistAdmin(admin.ModelAdmin):
     list_display = ('title', 'user', 'is_public', 'created_at')
     list_filter = ('is_public', 'created_at')
-    search_fields = ('title', 'user__username')
+    search_fields = ('title', 'user__nm', 'user__email')
     inlines = [PlaylistSongInline]

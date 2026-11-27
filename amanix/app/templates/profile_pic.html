@@ -4,23 +4,100 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{% static 'css/profile_pic.css' %}">
-    <title>Upload Profile Picture</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap">
+    <link rel="stylesheet" href="{% static 'css/liquid_glass.css' %}">
+    <title>Update Avatar — Amanix</title>
+    <style>
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .avatar-card {
+            width: 100%;
+            max-width: 420px;
+            padding: 38px 32px;
+            border-radius: 30px;
+            text-align: center;
+        }
+        .avatar-preview {
+            width: 112px;
+            height: 112px;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            padding: 3px;
+            background: linear-gradient(135deg, #e50914, #e6b86a);
+            box-shadow: 0 14px 35px rgba(229, 9, 20, 0.35);
+            overflow: hidden;
+        }
+        .avatar-preview img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            display: block;
+            background: #0b0d14;
+        }
+        .drop-zone {
+            border: 1.5px dashed rgba(255, 255, 255, 0.24);
+            border-radius: 18px;
+            padding: 22px 16px;
+            background: rgba(255, 255, 255, 0.04);
+            margin-bottom: 22px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .drop-zone:hover {
+            border-color: #e50914;
+            background: rgba(255, 255, 255, 0.08);
+        }
+        input[type="file"] {
+            width: 100%;
+            color: #cbd5e1;
+            font-size: 0.88rem;
+        }
+    </style>
 </head>
 <body>
-    <div class="container">
-        <div class="profile">
-            <form method="POST" action="{% url 'profile_pic' %}" enctype="multipart/form-data">
-                {% csrf_token %}
-                <div class="file-input">
-                    <input type="file" id="profilePic" name="profilePic" accept="image/*" required>
-                </div>
-                <button type="submit" class="btn-upload" id="upload-btn">Upload</button>
-                <div class="back-link">
-                    <a href="{% url 'index' %}">Back</a>
-                </div>
-            </form>
-        </div>
+    <div class="ax-ambient-canvas" aria-hidden="true">
+        <div class="ax-ambient-orb ax-ambient-orb--crimson"></div>
+        <div class="ax-ambient-orb ax-ambient-orb--gold"></div>
     </div>
+
+    <div class="liquid-glass avatar-card">
+        <h2 style="margin:0 0 6px;">Profile Avatar</h2>
+        <p style="color:#94a0b8;font-size:0.9rem;margin:0 0 22px;">Choose a new portrait for your Amanix profile.</p>
+
+        <div class="avatar-preview">
+            <img id="avatarPreviewImg" src="{% static 'images/logo/LOGO3.png' %}" alt="Preview">
+        </div>
+
+        <form method="POST" action="{% url 'profile_pic' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="drop-zone">
+                <input type="file" id="profilePic" name="profilePic" accept="image/*" required>
+            </div>
+            <div style="display:flex;gap:12px;">
+                <button type="submit" class="lg-btn lg-btn-primary" id="upload-btn" style="flex:1;"><i class="fa-solid fa-cloud-arrow-up"></i> Upload</button>
+                <a href="{% url 'index' %}" class="lg-btn">Back</a>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        document.getElementById('profilePic')?.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('avatarPreviewImg').src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    </script>
 </body>
 </html>

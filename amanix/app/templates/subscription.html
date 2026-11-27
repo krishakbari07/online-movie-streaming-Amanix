@@ -4,213 +4,158 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{% static 'css/navbar.css' %}">
-    <title>Movie Subscription Plans</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <title>VIP Membership Plans — Amanix</title>
     <style>
-        :root {
-            --primary: #e50914;
-            --gold: #ffd166;
-            --bg-dark: #0a0b10;
-            --card-glass: rgba(255, 255, 255, 0.05);
-            --border-glass: rgba(255, 255, 255, 0.1);
-        }
-
-        body {
-            font-family: 'Inter', 'Poppins', sans-serif;
-            background-color: var(--bg-dark);
-            background-image: 
-                radial-gradient(circle at 10% 10%, rgba(229, 9, 20, 0.15), transparent 40%),
-                radial-gradient(circle at 90% 90%, rgba(255, 209, 102, 0.1), transparent 40%);
-            color: #fff;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            margin: 0;
-            overflow-x: hidden;
-        }
-
-        .container {
+        .sub-container {
             flex: 1;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 80px 4vw;
-            max-width: 1200px;
+            padding: 46px 3vw 60px;
+            max-width: 1260px;
             margin: 0 auto;
             width: 100%;
         }
-
-        h1 {
-            font-size: clamp(2rem, 5vw, 3.5rem);
-            font-weight: 800;
-            margin-bottom: 50px;
+        .sub-header {
             text-align: center;
-            background: linear-gradient(90deg, #fff 0%, #a3abbb 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            letter-spacing: -1px;
+            margin-bottom: 44px;
+            max-width: 680px;
         }
-
+        .sub-header h1 {
+            font-size: clamp(2.1rem, 4.5vw, 3.4rem);
+            font-weight: 900;
+            margin: 14px 0 12px;
+            background: linear-gradient(180deg, #fff 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.025em;
+        }
+        .sub-header p {
+            color: #94a0b8;
+            font-size: 1.02rem;
+            line-height: 1.65;
+        }
         .plans {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 30px;
+            grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+            gap: 24px;
             width: 100%;
         }
-
         .plan {
-            background: var(--card-glass);
-            backdrop-filter: blur(20px);
-            border: 1px solid var(--border-glass);
-            border-radius: 24px;
-            padding: 40px 30px;
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(14, 18, 34, 0.72));
+            backdrop-filter: blur(34px) saturate(210%);
+            -webkit-backdrop-filter: blur(34px) saturate(210%);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.38), 0 26px 65px rgba(0, 0, 0, 0.65);
+            border-radius: 30px;
+            padding: 36px 28px;
             text-align: center;
-            transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+            transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
             display: flex;
             flex-direction: column;
             position: relative;
             overflow: hidden;
         }
-
+        .plan.featured-plan {
+            border-color: rgba(240, 207, 133, 0.55);
+            background: linear-gradient(155deg, rgba(240, 207, 133, 0.20), rgba(217, 56, 90, 0.12) 48%, rgba(12, 16, 30, 0.84));
+            box-shadow: inset 0 1.5px 1px rgba(255, 245, 214, 0.52), 0 30px 80px rgba(240, 207, 133, 0.2);
+        }
         .plan:hover {
-            transform: translateY(-15px);
-            border-color: rgba(229, 9, 20, 0.4);
-            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
-            background: rgba(255, 255, 255, 0.08);
+            transform: translateY(-10px);
+            border-color: rgba(255, 255, 255, 0.32);
         }
-
-        .plan::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 4px;
-            background: linear-gradient(90deg, var(--primary), var(--gold));
-            opacity: 0;
-            transition: opacity 0.3s;
-        }
-
-        .plan:hover::before { opacity: 1; }
-
         .plan h2 {
-            font-size: 1.8rem;
-            font-weight: 700;
-            margin-bottom: 20px;
+            font-size: 1.55rem;
+            font-weight: 800;
+            margin: 10px 0 6px;
             color: #fff;
         }
-
         .plan .price {
-            font-size: 3rem;
-            font-weight: 800;
-            color: var(--primary);
-            margin: 20px 0;
-            letter-spacing: -1px;
+            font-size: 2.8rem;
+            font-weight: 900;
+            color: #fff;
+            margin: 18px 0;
+            letter-spacing: -0.02em;
         }
-
         .plan .price span {
-            font-size: 1rem;
-            color: #8c8c8c;
+            font-size: 0.95rem;
+            color: #94a0b8;
             font-weight: 500;
-            letter-spacing: 0;
         }
-
         .plan ul {
             list-style: none;
             text-align: left;
-            margin: 30px 0 40px;
+            margin: 22px 0 32px;
             padding: 0;
             flex: 1;
         }
-
         .plan ul li {
-            font-size: 0.95rem;
-            color: #b0b4c0;
-            margin-bottom: 15px;
+            font-size: 0.93rem;
+            color: #cbd5e1;
+            margin-bottom: 13px;
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 11px;
         }
-
-        .plan ul li i {
-            color: #46d369;
-            font-size: 1.1rem;
-        }
-
-        .plan ul li.cross i {
-            color: #8c8c8c;
-            opacity: 0.5;
-        }
-
-        .plan .btn-select {
-            display: inline-block;
-            width: 100%;
-            padding: 16px;
-            background: rgba(255, 255, 255, 0.1);
-            color: #fff;
-            border: 1px solid var(--border-glass);
-            border-radius: 12px;
-            font-size: 1.1rem;
-            font-weight: 700;
-            text-decoration: none;
-            transition: all 0.3s;
-            cursor: pointer;
-        }
-
-        .plan:hover .btn-select {
-            background: var(--primary);
-            border-color: var(--primary);
-            box-shadow: 0 10px 20px rgba(229, 9, 20, 0.3);
-        }
-
-        .footer {
-            padding: 40px 0;
+        .plan ul li i { color: #34d399; font-size: 1rem; }
+        .plan ul li.cross { color: #64748b; }
+        .plan ul li.cross i { color: #64748b; opacity: 0.65; }
+        .sub-note {
+            margin-top: 36px;
             text-align: center;
-            color: #8f98a9;
-            font-size: 0.9rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.05);
-            width: 100%;
+            color: #7b849b;
+            font-size: 0.88rem;
         }
-
-        .footer a {
-            color: var(--primary);
-            text-decoration: none;
-            font-weight: 600;
-        }
-
-        @keyframes fadeInUp {
-            from { opacity: 0; transform: translateY(30px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .plan { animation: fadeInUp 0.6s ease backwards; }
-        .plan:nth-child(2) { animation-delay: 0.15s; }
-        .plan:nth-child(3) { animation-delay: 0.3s; }
+        .sub-note a { color: #e6b86a; text-decoration: none; font-weight: 700; }
     </style>
 </head>
 <body>
     {% include 'navbar.html' %}
-    <div class="container">
-        <h1>Choose the plan that's right for you</h1>
+
+    <div class="sub-container">
+        <div class="sub-header">
+            <span class="lg-pill lg-pill--gold"><i class="fa-solid fa-crown"></i> Amanix Private Theater</span>
+            <h1>Choose Your Luxury Plan</h1>
+            <p>Stream blockbusters, originals, and spatial soundtracks ad-free in stunning 4K HDR across all your screens.</p>
+        </div>
+
         <div class="plans">
             {% for sub in subs %}
-            <!-- Subscription Plan -->
-            <div class="plan">
+            <div class="plan {% if forloop.counter == 2 %}featured-plan{% endif %}">
+                <div>
+                    {% if forloop.counter == 2 %}
+                    <span class="lg-pill lg-pill--gold" style="font-size:0.72rem;padding:4px 12px;">Most Popular</span>
+                    {% else %}
+                    <span class="lg-pill" style="font-size:0.72rem;padding:4px 12px;">Cinema Pass</span>
+                    {% endif %}
+                </div>
                 <h2>{{ sub.sub_name }}</h2>
-                <p style="color: #8c8c8c;">Premium cinematic experience</p>
-                <div class="price">₹{{ sub.sub_price }} <span>/{{ sub.sub_time_limit }}</span></div>
+                <p style="color: #94a0b8; font-size:0.88rem; margin:0;">Full 4K &amp; Ad-Free Experience</p>
+                <div class="price">₹{{ sub.sub_price }} <span>/ {{ sub.sub_time_limit }}</span></div>
                 <ul>
-                    <li><i class="fa-solid fa-circle-check"></i> Full HD (1080p) streaming</li>
-                    <li><i class="fa-solid fa-circle-check"></i> Multiple device support</li>
-                    <li><i class="fa-solid fa-circle-check"></i> 100% Ad-free experience</li>
-                    <li><i class="fa-solid fa-circle-check"></i> Global content access</li>
-                    <li class="cross"><i class="fa-solid fa-circle-xmark"></i> Offline viewing (Coming Soon)</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Ultra HD (4K) &amp; HDR10 streaming</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Multi-device cinema sync</li>
+                    <li><i class="fa-solid fa-circle-check"></i> 100% Ad-free uninterrupted playback</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Movies, Web Series &amp; Music Lounge</li>
+                    <li><i class="fa-solid fa-circle-check"></i> Scene Clipper &amp; AI Recommendations</li>
                 </ul>
-                <a href="{% url 'payment' sub.sub_id %}" class="btn-select">Select Plan</a>
+                <a href="{% url 'payment' sub.sub_id %}" class="lg-btn {% if forloop.counter == 2 %}lg-btn-primary{% else %}lg-btn-light{% endif %}" style="width:100%;">
+                    Select {{ sub.sub_name }}
+                </a>
             </div>
             {% endfor %}
         </div>
-        <div class="footer">
-            <p>HD (720p), Full HD (1080p), Ultra HD (4K), and HDR availability subject to your internet service and device capabilities. <a href="{% url 'learn_more_subcription' %}">Learn more</a>.</p>
-        </div>
+
+        <p class="sub-note">
+            HD (720p), Full HD (1080p), and Ultra HD (4K) availability depends on internet speed and device capabilities.
+            <a href="{% url 'learn_more_subcription' %}">Learn more</a>.
+        </p>
     </div>
+
+    {% include 'footer.html' %}
 </body>
 </html>

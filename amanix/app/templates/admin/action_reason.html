@@ -1,25 +1,33 @@
 {% extends "admin/base_site.html" %}
 
 {% block content %}
-<form action="" method="post">
-    {% csrf_token %}
-    <h1>{{ title }}</h1>
-    <p>Are you sure you want to {{ action_name }} the selected users?</p>
-    
-    <div>
-        <label for="reason">Reason (will be sent via email):</label><br>
-        <textarea name="reason" id="reason" rows="5" cols="50" required></textarea>
+<div class="col-12 col-lg-8 mx-auto">
+    <div class="card p-4 ax-ios-stagger">
+        <div class="card-header px-0 pt-0 mb-3">
+            <h4 class="card-title m-0">{{ title }}</h4>
+        </div>
+        <form action="" method="post">
+            {% csrf_token %}
+            <p class="mb-3">Are you sure you want to <strong>{{ action_name }}</strong> the selected users?</p>
+
+            <div class="mb-3">
+                <label for="reason" class="form-label">Reason (will be sent via email):</label>
+                <textarea name="reason" id="reason" rows="5" class="form-control" placeholder="Write a clear reason for the user..." required></textarea>
+            </div>
+
+            {% for obj in queryset %}
+            <input type="hidden" name="_selected_action" value="{{ obj.pk }}" />
+            {% endfor %}
+
+            <input type="hidden" name="action" value="{{ action_value }}" />
+            <input type="hidden" name="select_across" value="{{ select_across|default:'0' }}" />
+            <input type="hidden" name="apply" value="1" />
+
+            <div class="d-flex gap-2 mt-3">
+                <button type="submit" class="btn btn-primary">Confirm and Send Email</button>
+                <a href="{% url 'admin:app_user_changelist' %}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
     </div>
-    
-    {% for obj in queryset %}
-    <input type="hidden" name="_selected_action" value="{{ obj.pk }}" />
-    {% endfor %}
-    
-    <input type="hidden" name="action" value="{{ action_value }}" />
-    <input type="hidden" name="apply" value="1" />
-    
-    <div class="submit-row">
-        <input type="submit" value="Confirm and Send Email" />
-    </div>
-</form>
+</div>
 {% endblock %}

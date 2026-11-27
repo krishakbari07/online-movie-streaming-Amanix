@@ -1,0 +1,673 @@
+/* Premium Native Overlays for Video Player */
+
+:root {
+    --player-primary: #e50914;
+    --player-primary-glow: rgba(229, 9, 20, 0.45);
+    --player-bg: #000000;
+    --player-glass-bg: rgba(15, 17, 23, 0.85);
+    --player-glass-border: rgba(255, 255, 255, 0.08);
+    --player-text: #ffffff;
+    --player-text-muted: #b3b3b3;
+}
+
+/* Video Wrapper/Container */
+.video-wrapper {
+    position: relative;
+    border-radius: 20px !important;
+    overflow: hidden;
+    background: var(--player-bg);
+    margin-bottom: 20px;
+    box-shadow: 0 25px 75px rgba(0, 0, 0, 0.95);
+    border: 1px solid var(--player-glass-border);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.video-wrapper video {
+    width: 100%;
+    height: auto;
+    max-height: 75vh;
+    object-fit: contain;
+    display: block;
+}
+
+/* Hide custom controls completely since we use native controls */
+.custom-controls {
+    display: none !important;
+}
+
+/* Floating Trim Button */
+.floating-trim-btn {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: rgba(15, 17, 23, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #fff;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 100;
+    transition: all 0.2s ease, transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+    opacity: 1;
+}
+
+.floating-trim-btn:hover {
+    color: #ffd700;
+    background: rgba(15, 17, 23, 0.95);
+    transform: scale(1.1);
+}
+
+.floating-trim-btn.active {
+    color: #000;
+    background: #ffd700;
+    border-color: #ffd700;
+}
+
+/* Hide interactive overlays during inactivity */
+.video-wrapper.controls-hidden .floating-trim-btn,
+.video-wrapper.controls-hidden .skip-intro-btn,
+.video-wrapper.controls-hidden .next-episode-overlay,
+.video-wrapper.controls-hidden .player-title {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-5px);
+}
+
+/* Auto transitions for overlays */
+.floating-trim-btn, .skip-intro-btn, .next-episode-overlay, .player-title {
+    transition: opacity 0.3s ease, transform 0.3s ease, background-color 0.2s, color 0.2s;
+}
+
+/* Player Title Overlay */
+.player-title {
+    position: absolute;
+    top: 24px;
+    left: 24px;
+    color: var(--player-text);
+    font-size: 1.3rem;
+    font-weight: 700;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.9);
+    z-index: 90;
+    pointer-events: none;
+    opacity: 1;
+}
+
+/* Large Center Action Overlay (Click/Play/Pause indicators) */
+.play-overlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(1.6);
+    font-size: 4.5rem;
+    color: rgba(255, 255, 255, 0.9);
+    opacity: 0;
+    pointer-events: none;
+    text-shadow: 0 6px 30px rgba(0, 0, 0, 0.6);
+    z-index: 15;
+    background: rgba(0, 0, 0, 0.45);
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.play-overlay.animate {
+    animation: ripplePulse 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes ripplePulse {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.8);
+    }
+    50% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.1);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(1.3);
+    }
+}
+
+/* Clip/Trimmer Dashboard Panel Styling */
+.clip-panel {
+    background: var(--player-glass-bg);
+    border: 1px solid var(--player-glass-border);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 16px;
+    padding: 20px;
+    margin: 10px 0 30px;
+    display: none;
+    flex-direction: column;
+    gap: 15px;
+    z-index: 110;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+    border-bottom: 2px solid rgba(255, 215, 0, 0.2);
+}
+
+.clip-panel.show {
+    display: flex;
+    animation: slideInPanel 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slideInPanel {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.clip-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #fff;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 8px;
+}
+
+.clip-panel-header h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #ffd700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.clip-panel-close {
+    background: transparent;
+    border: none;
+    color: #aaa;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.clip-panel-close:hover {
+    color: #ffd700;
+}
+
+/* Dual Range slider wrapper */
+.dual-slider-container {
+    position: relative;
+    width: 100%;
+    height: 35px;
+    margin: 10px 0;
+}
+
+.dual-slider-track {
+    position: absolute;
+    width: 100%;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.dual-slider-selected-track {
+    position: absolute;
+    height: 8px;
+    background: linear-gradient(90deg, #ffd700, #ffb703);
+    box-shadow: 0 0 8px rgba(255, 215, 0, 0.4);
+    border-radius: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.dual-slider-input {
+    position: absolute;
+    width: 100%;
+    height: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    pointer-events: none;
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 0;
+    z-index: 2;
+}
+
+/* Webkit browser handles */
+.dual-slider-input::-webkit-slider-thumb {
+    height: 20px;
+    width: 20px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #ffd700;
+    cursor: pointer;
+    pointer-events: auto;
+    -webkit-appearance: none;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+    transition: transform 0.1s, background-color 0.1s;
+}
+
+.dual-slider-input::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+    background: #ffd700;
+}
+
+/* Firefox browser handles */
+.dual-slider-input::-moz-range-thumb {
+    height: 18px;
+    width: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #ffd700;
+    cursor: pointer;
+    pointer-events: auto;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+    transition: transform 0.1s, background-color 0.1s;
+}
+
+.dual-slider-input::-moz-range-thumb:hover {
+    transform: scale(1.2);
+    background: #ffd700;
+}
+
+/* Trimmer Controls Area */
+.clip-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.clip-time-inputs {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--player-text-muted);
+}
+
+.time-input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.time-input-group label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.time-input-box {
+    display: flex;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--player-glass-border);
+    border-radius: 8px;
+    padding: 4px 8px;
+}
+
+.time-input-box input {
+    background: transparent;
+    border: none;
+    color: #fff;
+    width: 65px;
+    text-align: center;
+    font-family: monospace;
+    font-size: 0.9rem;
+    outline: none;
+}
+
+.time-btn-adjust {
+    background: transparent;
+    border: none;
+    color: #fff;
+    cursor: pointer;
+    padding: 0 4px;
+    font-size: 0.8rem;
+    transition: color 0.15s;
+}
+
+.time-btn-adjust:hover {
+    color: #ffd700;
+}
+
+.clip-actions-btn-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.clip-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.clip-btn-preview {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.clip-btn-preview:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.clip-btn-preview.active {
+    background: rgba(255, 215, 0, 0.2);
+    color: #ffd700;
+    border-color: #ffd700;
+    animation: flashBorder 1.5s infinite alternate;
+}
+
+@keyframes flashBorder {
+    0% { border-color: rgba(255,215,0,0.4); }
+    100% { border-color: rgba(255,215,0,1); box-shadow: 0 0 8px rgba(255,215,0,0.3); }
+}
+
+.clip-btn-export {
+    background: #ffd700;
+    color: #000;
+    box-shadow: 0 4px 12px rgba(255, 215, 0, 0.25);
+}
+
+.clip-btn-export:hover {
+    background: #ffea60;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(255, 215, 0, 0.45);
+}
+
+.clip-btn-share {
+    background: rgba(229, 9, 20, 0.15);
+    color: #ff5a64;
+    border: 1px solid rgba(229, 9, 20, 0.4);
+}
+
+.clip-btn-share:hover {
+    background: rgba(229, 9, 20, 0.25);
+    transform: translateY(-2px);
+}
+
+/* Clipper rendering / downloading overlay state */
+.trimmer-record-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 11, 15, 0.95);
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    z-index: 150;
+    color: #fff;
+}
+
+.trimmer-record-overlay.show {
+    display: flex;
+}
+
+.trimmer-record-spinner {
+    width: 60px;
+    height: 60px;
+    border: 4px solid rgba(255, 215, 0, 0.2);
+    border-top: 4px solid #ffd700;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Double click / Tap seek visual indicators */
+.double-tap-indicator {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    pointer-events: none;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+}
+
+.double-tap-indicator-left {
+    left: 0;
+    background: linear-gradient(90deg, rgba(255,255,255,0.08) 0%, transparent 100%);
+}
+
+.double-tap-indicator-right {
+    right: 0;
+    background: linear-gradient(-90deg, rgba(255,255,255,0.08) 0%, transparent 100%);
+}
+
+.double-tap-indicator.animate {
+    animation: tapRipple 0.6s ease-out forwards;
+}
+
+@keyframes tapRipple {
+    0% { opacity: 0; }
+    30% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+.double-tap-ripple-circle {
+    width: 70px;
+    height: 70px;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #fff;
+    transform: scale(0.8);
+    box-shadow: 0 0 15px rgba(0,0,0,0.3);
+}
+
+.double-tap-indicator.animate .double-tap-ripple-circle {
+    animation: scaleRippleCircle 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes scaleRippleCircle {
+    0% { transform: scale(0.6); opacity: 0.5; }
+    50% { transform: scale(1.1); opacity: 1; }
+    100% { transform: scale(1.2); opacity: 0; }
+}
+
+.double-tap-ripple-circle span {
+    font-size: 0.75rem;
+    margin-top: 2px;
+}
+
+/* Clip mode banner */
+.clip-banner {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-30px);
+    background: rgba(255, 183, 3, 0.95);
+    border: 1px solid #ffd700;
+    color: #000;
+    padding: 10px 20px;
+    border-radius: 30px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    display: none;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    z-index: 100;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s;
+    opacity: 0;
+    pointer-events: auto;
+}
+
+.clip-banner.show {
+    display: flex;
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+}
+
+.clip-banner a {
+    color: #e50914;
+    background: #000;
+    padding: 4px 12px;
+    border-radius: 15px;
+    text-decoration: none;
+    font-size: 0.8rem;
+    transition: background 0.2s, color 0.2s;
+}
+
+.clip-banner a:hover {
+    background: #fff;
+    color: #e50914;
+}
+
+/* Skip Intro/Recap button overlay style */
+.skip-intro-btn {
+    position: absolute;
+    bottom: 52px;
+    right: 24px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(14, 18, 34, 0.78));
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #fff;
+    height: 38px;
+    padding: 0 18px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.86rem;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    z-index: 95;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), 0 8px 24px rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    gap: 8px;
+    transform: translateY(20px);
+    opacity: 0;
+}
+
+.skip-intro-btn.show {
+    display: flex;
+    animation: skipIntroSlideIn 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+@keyframes skipIntroSlideIn {
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.skip-intro-btn:hover {
+    background: #fff;
+    color: #09090d;
+    border-color: #fff;
+    transform: scale(1.04);
+}
+
+/* Next Episode Overlay Button */
+.next-episode-overlay {
+    position: absolute;
+    bottom: 52px;
+    right: 24px;
+    background: linear-gradient(135deg, #f0cf85 0%, #d49848 55%, #d9385a 100%);
+    color: #09090d;
+    height: 40px;
+    padding: 0 20px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.88rem;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    z-index: 95;
+    box-shadow: 0 8px 24px rgba(240, 207, 133, 0.36);
+    display: none;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid rgba(255, 240, 205, 0.6);
+    transform: translateY(20px);
+    opacity: 0;
+}
+
+.next-episode-overlay.show {
+    display: flex;
+    animation: skipIntroSlideIn 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+.next-episode-overlay:hover {
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 10px 28px rgba(240, 207, 133, 0.52);
+}
+
+/* Center volume display toast overlay */
+.player-volume-toast {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.9);
+    background: rgba(10, 11, 15, 0.85);
+    border: 1px solid var(--player-glass-border);
+    backdrop-filter: blur(10px);
+    padding: 15px 25px;
+    border-radius: 12px;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    z-index: 130;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+.player-volume-toast.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+}
+
+.player-volume-toast-bar {
+    width: 100px;
+    height: 6px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.player-volume-toast-fill {
+    height: 100%;
+    background: var(--player-primary);
+    width: 100%;
+}

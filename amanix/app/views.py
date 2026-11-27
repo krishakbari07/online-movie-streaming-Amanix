@@ -379,9 +379,51 @@ def logout(request):
     messages.success(request, 'You have been successfully logged out.')
     return redirect('index')
 
+def _base_nav_context(request):
+    """Build consistent navbar authentication & subscription context for shared templates."""
+    user_id = request.session.get('user_id')
+    is_login = bool(request.session.get('is_login') or user_id)
+    user_name = request.session.get('user_name', '')
+    user_email = request.session.get('user_email')
+    profile_image = '/media/profile_pics/usericon.png'
+    sub_plan = None
+    has_paid = False
+    end_date = None
+
+    if user_id:
+        user = User.objects.filter(id=user_id).first()
+        if user:
+            if not user_name:
+                user_name = user.nm
+            if not user_email:
+                user_email = user.email
+            if user.profile_image:
+                profile_image = user.profile_image.url
+            latest_payment = Payment.objects.filter(user=user).order_by('-end_date').first()
+            if latest_payment and latest_payment.subscription:
+                sub_plan = latest_payment.subscription.sub_name
+                end_date = latest_payment.end_date
+                if latest_payment.end_date >= timezone.now().date():
+                    has_paid = True
+        else:
+            is_login = False
+
+    return {
+        'is_login': is_login,
+        'user_name': user_name,
+        'user_email': user_email,
+        'profile_image': profile_image,
+        'sub_plan': sub_plan,
+        'has_paid': has_paid,
+        'end_date': end_date,
+    }
+
+
 def subscription(requset):
     subs = Subscription.objects.all()
-    return render(requset, "subscription.html",{"subs": subs})
+    ctx = _base_nav_context(requset)
+    ctx["subs"] = subs
+    return render(requset, "subscription.html", ctx)
 
 def payment(request, sub_id):
     user_mail = request.session.get('user_email')
@@ -686,17 +728,35 @@ def movie(request, movie_id):
     # Check subscription
     latest_payment = Payment.objects.filter(user_id=user_id).order_by('-end_date').first()
     has_paid = False
-    if latest_payment and latest_payment.end_date >= timezone.now().date():
-        has_paid = True
+    sub_plan = None
+    end_date = None
+    if latest_payment:
+        if latest_payment.subscription:
+            sub_plan = latest_payment.subscription.sub_name
+        end_date = latest_payment.end_date
+        if latest_payment.end_date >= timezone.now().date():
+            has_paid = True
+
+    profile_image = '/media/profile_pics/usericon.png'
+    if user and user.profile_image:
+        profile_image = user.profile_image.url
+
+    related_movies = Movies.objects.filter(category=movie.category).exclude(movie_id=movie.movie_id)[:8] if movie.category else Movies.objects.exclude(movie_id=movie.movie_id)[:8]
 
     context = {
         'movie': movie,
         'is_login': is_login,
+        'user_name': request.session.get('user_name', ''),
+        'user_email': request.session.get('user_email'),
+        'profile_image': profile_image,
+        'sub_plan': sub_plan,
+        'end_date': end_date,
         'user_feedback': user_feedback,
         'reviews': reviews,
         'has_paid': has_paid,
         'avg_rating': round(avg_rating, 1) if avg_rating else None,
         'review_count': reviews.count(),
+        'related_movies': related_movies,
     }
     
     return render(request, 'movie.html', context)
@@ -846,30 +906,35 @@ def download_receipt(request, payment_id):
     return response
 
 def about(request):
-    return render(request, 'about.html')
+    return render(request, 'about.html', _base_nav_context(request))
 
 def contact(request):
-    return render(request, 'contact.html')
+    return render(request, 'contact.html', _base_nav_context(request))
 
 def privacy_policy(request):
-    return render(request, 'privacy_policy.html')
+    return render(request, 'privacy_policy.html', _base_nav_context(request))
 
 def terms(request):
-    return render(request, 'terms.html')
+    return render(request, 'terms.html', _base_nav_context(request))
 
 def profile_pic(request):
-    user_id = request.session.get('user_id')  # Get logged-in user ID
-    user = User.objects.get(id=user_id)
+    user_id = request.session.get('user_id')
+    if not user_id:
+        return redirect('login')
+    user = User.objects.filter(id=user_id).first()
+    if not user:
+        return redirect('login')
 
     if request.method == "POST" and request.FILES.get('profilePic'):
         user.profile_image = request.FILES['profilePic']
         user.save()
-        return redirect('index')  # Redirect to index page after upload
+        messages.success(request, 'Avatar updated successfully.')
+        return redirect('index')
 
-    return render(request, 'profile_pic.html')
+    return render(request, 'profile_pic.html', _base_nav_context(request))
 
 def learn_more_subcription(request):
-    return render(request, 'learn_more_subcription.html')
+    return render(request, 'learn_more_subcription.html', _base_nav_context(request))
 
 def search_movies(request):
     """Search and filter movies by star, director, movie name, and alphabet."""
@@ -1052,20 +1117,513 @@ def autocomplete_suggestions(request):
         # Get movie stars and directors
         movie_stars = Movies.objects.filter(movie_star__icontains=query).values_list('movie_star', flat=True).distinct()[:3]
         directors = Movies.objects.filter(movie_director__icontains=query).values_list('movie_director', flat=True).distinct()[:3]
-        movies = Movies.objects.filter(movie_name__icontains=query).values_list('movie_name', flat=True).distinct()[:4]
-        
+        movie_objs = Movies.objects.select_related('category').filter(
+            Q(movie_name__icontains=query) | Q(movie_description__icontains=query)
+        )[:4]
+        ws_objs = WebSeries.objects.filter(
+            Q(title__icontains=query) | Q(short_description__icontains=query)
+        )[:3]
+        song_objs = Song.objects.filter(title__icontains=query).prefetch_related('singers')[:3]
+
         existing_star_names = {star.star_name for star in stars}
-        additional_stars = [{'value': movie_star, 'type': 'Star', 'id': None, 'url': f'/search/?q={movie_star}&filter=star'} 
+        additional_stars = [{'value': movie_star, 'type': 'Star', 'id': None, 'url': f'/search/?q={movie_star}&filter=star'}
                            for movie_star in movie_stars if movie_star not in existing_star_names]
-        
+
+        movie_suggestions = [{
+            'value': m.movie_name,
+            'type': 'Movie',
+            'id': m.movie_id,
+            'url': f'/movie/{m.movie_id}/',
+            'poster': m.movie_image.url if m.movie_image else '',
+            'meta': f"{m.movie_release_date} • ★ {m.movie_rating}" if m.movie_rating else str(m.movie_release_date or ''),
+        } for m in movie_objs]
+
+        ws_suggestions = [{
+            'value': w.title,
+            'type': 'Web Series',
+            'id': w.webseries_id,
+            'url': f'/webseries/{w.webseries_id}/',
+            'poster': w.poster.url if w.poster else '',
+            'meta': f"Series • ★ {w.rating}" if w.rating else 'Web Series',
+        } for w in ws_objs]
+
+        song_suggestions = [{
+            'value': s.title,
+            'type': 'Song',
+            'id': s.pk,
+            'url': f'/songs/?q={s.title}',
+            'poster': s.cover_image.url if s.cover_image else '',
+            'meta': ', '.join(a.artist_name for a in s.singers.all()[:2]) or 'Music Track',
+        } for s in song_objs]
+
         suggestions = (
+            movie_suggestions +
+            ws_suggestions +
+            song_suggestions +
             star_suggestions +
             additional_stars +
-            [{'value': director, 'type': 'Director'} for director in directors] +
-            [{'value': movie, 'type': 'Movie'} for movie in movies]
+            [{'value': director, 'type': 'Director'} for director in directors]
         )[:15]  # Limit total suggestions
     
     return JsonResponse({'suggestions': suggestions})
+
+
+def ai_concierge(request):
+    """AI-powered natural language & mood discovery endpoint with strict type/language intent matching."""
+    raw_query = (request.GET.get('q') or '').strip()
+    mood = (request.GET.get('mood') or '').strip().lower()
+    mode = (request.GET.get('mode') or 'match').strip().lower()
+    explicit_type = (request.GET.get('type') or 'auto').strip().lower()
+
+    q_low = raw_query.lower()
+    query_words = set(re.findall(r'[a-z0-9]+', q_low))
+
+    # 1. Detect strict content type requirement (Songs vs Web Series vs Movies)
+    song_kw = {
+        'song', 'songs', 'music', 'track', 'tracks', 'audio', 'listen', 'listening',
+        'singer', 'singers', 'playlist', 'melody', 'tune', 'tunes', 'beat', 'beats',
+        'lofi', 'remix', 'album', 'soundtrack', 'lyrics', 'gaana', 'gana'
+    }
+    series_kw = {'web', 'series', 'webseries', 'show', 'shows', 'episode', 'episodes', 'season', 'seasons', 'binge'}
+    movie_kw = {'movie', 'movies', 'film', 'films', 'cinema', 'theatre', 'theater'}
+
+    if explicit_type in ('movie', 'series', 'song'):
+        target_type = explicit_type
+    elif 'web series' in q_low or 'web-series' in q_low or (query_words & series_kw):
+        target_type = 'series'
+    elif mood == 'chill' or (query_words & song_kw):
+        target_type = 'song'
+    elif query_words & movie_kw:
+        target_type = 'movie'
+    else:
+        target_type = 'all'
+
+    mood_expansions = {
+        'action': 'action blockbuster stunt chase thriller fight adrenaline mass hero power',
+        'romance': 'romance love emotional drama chemistry heart soulful couple',
+        'thriller': 'thriller suspense mystery crime detective noir dark twisted investigation',
+        'comedy': 'comedy funny laugh humor wholesome family lighthearted fun',
+        'scifi': 'sci-fi future space fantasy adventure epic dystopian technology',
+        'chill': 'relaxing soulful melody acoustic romantic soothing lofi chill peaceful',
+        'top': 'blockbuster masterpiece award acclaimed trending',
+    }
+
+    # 2. Extract core requirement tokens (stripping conversational & generic type words)
+    filler_words = {
+        'suggest', 'show', 'give', 'find', 'want', 'need', 'watch', 'play', 'recommend',
+        'recommendation', 'best', 'good', 'great', 'nice', 'some', 'something', 'any',
+        'for', 'with', 'like', 'me', 'my', 'i', 'im', 'a', 'an', 'the', 'to', 'of',
+        'in', 'on', 'from', 'by', 'please', 'pls', 'can', 'you', 'would', 'mood', 'vibe',
+        'about', 'trending', 'latest', 'new', 'not', 'only',
+    } | song_kw | series_kw | movie_kw
+
+    raw_tokens = [t for t in re.findall(r'[a-z0-9]+', q_low) if len(t) > 1 and t not in filler_words]
+
+    # Detect explicit language requirement dynamically from DB
+    active_langs = list(Language.objects.filter(is_active=True).values_list('language_name', flat=True))
+    lang_map = {l.lower(): l.lower() for l in active_langs}
+    requested_lang = ''
+    for l_low in lang_map:
+        if re.search(rf'\b{re.escape(l_low)}\b', q_low):
+            requested_lang = l_low
+            break
+
+    core_tokens = [t for t in raw_tokens if t != requested_lang]
+    mood_text = mood_expansions.get(mood, '')
+    search_text = ' '.join(core_tokens + ([mood_text] if mood_text else [])).strip()
+
+    user_id = request.session.get('user_id')
+    user = User.objects.filter(id=user_id, is_blocked=False).first() if user_id else None
+    pref_lang_obj = _get_user_preferred_language(user) if user else None
+    pref_lang = pref_lang_obj.language_name.lower() if pref_lang_obj else ''
+
+    catalog = []
+
+    if target_type in ('all', 'movie'):
+        for m in Movies.objects.select_related('category', 'language').all():
+            cat = m.category.cat_name if m.category else ''
+            lang = m.language.language_name if m.language else ''
+            text = f"{m.movie_name} {m.movie_description} {m.movie_director} {m.movie_star} {cat} {lang}"
+            try:
+                rating_num = float(str(m.movie_rating).split('/')[0])
+            except (ValueError, TypeError):
+                rating_num = 7.2
+            catalog.append({
+                'id': m.movie_id,
+                'type': 'Movie',
+                'wl_type': 'movie',
+                'title': m.movie_name,
+                'subtitle': f"{lang or 'Cinema'} • {cat or 'Feature'}",
+                'meta': m.movie_duration or str(m.movie_release_date or ''),
+                'rating': m.movie_rating or '',
+                'rating_num': rating_num,
+                'image': m.movie_image.url if m.movie_image else '',
+                'url': f'/movie/{m.movie_id}/',
+                'watch_url': f'/movie/{m.movie_id}/#player',
+                'description': m.movie_description or '',
+                'director': m.movie_director or '',
+                'cast': m.movie_star or '',
+                'genre': cat,
+                'year': str(m.movie_release_date or ''),
+                'duration': m.movie_duration or '',
+                'lang': lang.lower(),
+                'doc': text,
+                'is_featured': False,
+            })
+
+    if target_type in ('all', 'series'):
+        for ws in WebSeries.objects.select_related('language').prefetch_related('genre').all():
+            genres = ', '.join(g.genre_name for g in ws.genre.all())
+            lang = ws.language.language_name if ws.language else ''
+            text = f"{ws.title} {ws.description} {ws.short_description} {genres} {lang}"
+            rating_num = float(ws.rating or 7.5)
+            catalog.append({
+                'id': ws.webseries_id,
+                'type': 'Web Series',
+                'wl_type': 'series',
+                'title': ws.title,
+                'subtitle': f"{lang or 'Original'} • {genres or 'Series'}",
+                'meta': ws.age_rating or 'Series',
+                'rating': str(ws.rating or ''),
+                'rating_num': rating_num,
+                'image': ws.poster.url if ws.poster else '',
+                'url': f'/webseries/{ws.webseries_id}/',
+                'watch_url': f'/webseries/{ws.webseries_id}/',
+                'description': ws.short_description or ws.description or '',
+                'director': '',
+                'cast': '',
+                'genre': genres or 'Web Series',
+                'year': '',
+                'duration': 'Series',
+                'lang': lang.lower(),
+                'doc': text,
+                'is_featured': bool(ws.is_trending),
+            })
+
+    if target_type in ('all', 'song'):
+        for s in Song.objects.select_related('language').prefetch_related('singers').all():
+            singer_names = ', '.join(a.artist_name for a in s.singers.all())
+            lang = s.language.language_name if s.language else ''
+            text = f"{s.title} {s.description or ''} {singer_names} {lang} {s.lyrics or ''}"
+            catalog.append({
+                'id': s.pk,
+                'type': 'Song',
+                'wl_type': 'song',
+                'title': s.title,
+                'subtitle': singer_names or f"{lang or 'Amanix'} Music",
+                'meta': lang or (s.duration or 'Lossless Audio'),
+                'rating': '',
+                'rating_num': 8.2 if s.is_featured else 7.6,
+                'image': s.cover_image.url if s.cover_image else '',
+                'url': f'/songs/?play={s.pk}',
+                'watch_url': f'/songs/?play={s.pk}',
+                'description': s.description or f"Listen to {s.title} by {singer_names or 'Amanix Artist'}.",
+                'director': '',
+                'cast': singer_names,
+                'genre': 'Music',
+                'year': '',
+                'duration': s.duration or 'Audio',
+                'lang': lang.lower(),
+                'doc': text,
+                'is_featured': bool(s.is_featured),
+            })
+
+    if not catalog:
+        type_plural = {'song': 'songs', 'movie': 'movies', 'series': 'web series'}.get(target_type, 'titles')
+        return JsonResponse({
+            'summary': f'No {type_plural} are available in the catalog yet.',
+            'detected_type': target_type,
+            'mode': mode,
+            'count': 0,
+            'results': [],
+        })
+
+    # Apply requested language filter if any items exist in that language
+    lang_note = ''
+    type_plural_title = {'song': 'Songs', 'movie': 'Movies', 'series': 'Web Series', 'all': 'Catalog'}.get(target_type, 'Catalog')
+    if requested_lang:
+        lang_matches = [it for it in catalog if it['lang'] == requested_lang]
+        if lang_matches:
+            catalog = lang_matches
+        else:
+            lang_note = f" (no {requested_lang.title()} entries found, showing all {type_plural_title})"
+
+    scores = [0.0] * len(catalog)
+    if search_text and AI_RECOMMENDATIONS_AVAILABLE:
+        try:
+            docs = [item['doc'] for item in catalog] + [search_text]
+            vec = TfidfVectorizer(stop_words='english', ngram_range=(1, 2))
+            matrix = vec.fit_transform(docs)
+            sims = cosine_similarity(matrix[-1:], matrix[:-1]).flatten()
+            scores = [float(s) for s in sims]
+        except Exception:
+            scores = [0.0] * len(catalog)
+
+    exact_phrase = ' '.join(core_tokens)
+    all_search_tokens = core_tokens if core_tokens else re.findall(r'[a-z0-9]+', mood_text)
+
+    scored = []
+    exact_matches_found = False
+
+    for idx, item in enumerate(catalog):
+        doc_l = item['doc'].lower()
+        title_l = item['title'].lower()
+
+        phrase_bonus = 0.85 if (exact_phrase and exact_phrase in title_l) else (0.45 if (exact_phrase and exact_phrase in doc_l) else 0.0)
+        core_hits = sum(2.0 if t in title_l else (1.0 if t in doc_l else 0.0) for t in core_tokens)
+        mood_hits = sum(1.0 for t in re.findall(r'[a-z0-9]+', mood_text) if t in doc_l) if mood_text else 0
+
+        if core_tokens and core_hits == 0 and phrase_bonus == 0 and scores[idx] < 0.04 and mode != 'surprise':
+            continue
+
+        if mood and not core_tokens and mood_hits == 0 and scores[idx] < 0.03 and mode != 'surprise' and mood != 'top':
+            continue
+
+        if core_hits > 0 or phrase_bonus > 0 or scores[idx] >= 0.04:
+            exact_matches_found = True
+
+        kw_score = (core_hits / max(1, len(core_tokens))) * 0.65 if core_tokens else (mood_hits * 0.14)
+        lang_bonus = 0.06 if pref_lang and item['lang'] == pref_lang else 0.0
+        quality_norm = min(1.0, max(0.0, item['rating_num'] / 10.0)) * 0.08
+        raw_score = phrase_bonus + (scores[idx] * 0.85) + kw_score + lang_bonus + quality_norm
+
+        pct = min(99, max(76, int(round(72 + min(1.0, raw_score / 1.4) * 27))))
+        if core_tokens and (core_hits > 0 or phrase_bonus > 0):
+            reason = f"Exact {item['type']} match for \"{' '.join(core_tokens)}\""
+        elif requested_lang:
+            reason = f"{requested_lang.title()} {item['type']} match"
+        elif mood:
+            reason = f"{mood.title()} {item['type']} vibe"
+        elif pref_lang and item['lang'] == pref_lang:
+            reason = f"Tailored {pref_lang.title()} {item['type']}"
+        else:
+            reason = f"Top-rated {item['type']} on Amanix"
+
+        scored.append((raw_score, pct, reason, item))
+
+    fallback_used = False
+    if not scored:
+        # Strict fallback stays inside the requested type & language!
+        fallback_used = True
+        for item in catalog:
+            q_score = (item['rating_num'] / 10.0) + (0.15 if item['is_featured'] else 0.0)
+            pct = min(94, max(78, int(round(item['rating_num'] * 9.5))))
+            r_txt = f"{requested_lang.title()} {item['type']} pick" if requested_lang else f"Popular {item['type']} on Amanix"
+            scored.append((q_score, pct, r_txt, item))
+
+    if mode == 'surprise':
+        scored.sort(key=lambda x: (x[0], (hash(x[3]['title'] + str(timezone.now().minute)) % 100)), reverse=True)
+    else:
+        scored.sort(key=lambda x: x[0], reverse=True)
+
+    limit = 1 if mode == 'surprise' else 6
+    top_items = [{
+        'id': it['id'],
+        'type': it['type'],
+        'wl_type': it['wl_type'],
+        'title': it['title'],
+        'subtitle': it['subtitle'],
+        'meta': it['meta'],
+        'rating': it['rating'],
+        'image': it['image'],
+        'url': it['url'],
+        'watch_url': it['watch_url'],
+        'description': it['description'][:220],
+        'director': it['director'],
+        'cast': it['cast'],
+        'genre': it['genre'],
+        'year': it['year'],
+        'duration': it['duration'],
+        'match_score': pct,
+        'reason': reason,
+    } for _, pct, reason, it in scored[:limit]]
+
+    type_label = {'song': 'Song', 'movie': 'Movie', 'series': 'Web Series', 'all': 'AI'}.get(target_type, 'AI')
+    if mode == 'surprise':
+        summary_label = f"Tonight's {type_label} Surprise Pick ready for you"
+    elif fallback_used and core_tokens:
+        summary_label = f"No exact match for \"{' '.join(core_tokens)}\" in {type_plural_title} — showing top {type_label} picks{lang_note}"
+    else:
+        req_desc = raw_query or (mood.title() if mood else type_label)
+        summary_label = f"Found {len(top_items)} {type_label} match{'es' if len(top_items) != 1 else ''} for \"{req_desc}\"{lang_note}"
+
+    return JsonResponse({
+        'summary': summary_label,
+        'detected_type': target_type,
+        'mode': mode,
+        'count': len(top_items),
+        'results': top_items,
+    })
+
+
+def admin_ai_insights(request):
+    """Staff-only AI analytics & natural-language Copilot API for the Django Admin Control Center."""
+    if not (request.user.is_authenticated and request.user.is_staff):
+        return JsonResponse({'success': False, 'error': 'Staff access required'}, status=403)
+
+    from datetime import timedelta
+    today = timezone.now().date()
+    soon = today + timedelta(days=7)
+
+    raw_q = (request.GET.get('q') or '').strip()
+    q_low = raw_q.lower()
+    topic = (request.GET.get('topic') or '').strip().lower()
+
+    total_users = User.objects.count()
+    blocked_users = User.objects.filter(is_blocked=True).count()
+    active_vips = Payment.objects.filter(end_date__gte=today).values('user_id').distinct().count()
+    expiring_soon = Payment.objects.filter(end_date__gte=today, end_date__lte=soon).select_related('user', 'subscription')
+    total_revenue = float(Payment.objects.aggregate(total=Sum('sub_price'))['total'] or 0)
+
+    total_movies = Movies.objects.count()
+    missing_videos = list(Movies.objects.filter(Q(movie_video='') | Q(movie_video__isnull=True))[:6])
+    total_series = WebSeries.objects.count()
+    total_songs = Song.objects.count()
+    active_sliders = MovieSlider.objects.filter(is_active=True).count()
+
+    avg_app_rating = AppFeedback.objects.filter(rating__isnull=False).aggregate(avg=Avg('rating'))['avg']
+    low_feedbacks = list(AppFeedback.objects.filter(rating__lte=3).order_by('-created_at')[:5])
+    top_movies = list(Movies.objects.annotate(fb_count=Count('reviews')).order_by('-fb_count')[:4])
+
+    # Proactive AI Platform Insights
+    insights = []
+    exp_count = expiring_soon.count()
+    if exp_count:
+        insights.append({
+            'severity': 'warning',
+            'title': f'{exp_count} VIP subscription{"s" if exp_count != 1 else ""} expiring within 7 days',
+            'detail': 'Send renewal reminders or review expiring payment records before churn.',
+            'url': '/admin/app/payment/',
+            'action': 'View Payments',
+        })
+    if missing_videos:
+        insights.append({
+            'severity': 'info',
+            'title': f'{len(missing_videos)} movie{"s" if len(missing_videos) != 1 else ""} missing primary MP4 video stream',
+            'detail': ', '.join(m.movie_name for m in missing_videos[:3]),
+            'url': '/admin/app/movies/',
+            'action': 'Fix Catalog',
+        })
+    if low_feedbacks:
+        insights.append({
+            'severity': 'rose',
+            'title': f'{len(low_feedbacks)} recent low app feedback score{"s" if len(low_feedbacks) != 1 else ""} (<= 3★)',
+            'detail': low_feedbacks[0].message[:110],
+            'url': '/admin/app/appfeedback/',
+            'action': 'Inspect Feedback',
+        })
+    if active_sliders < 3:
+        insights.append({
+            'severity': 'gold',
+            'title': f'Only {active_sliders} active Hero Slider cards',
+            'detail': 'Recommend 4–6 active 2:3 sliders for an impactful homepage 3D stack carousel.',
+            'url': '/admin/app/movieslider/',
+            'action': 'Manage Sliders',
+        })
+    if not insights:
+        insights.append({
+            'severity': 'gold',
+            'title': 'All platform telemetry signals look healthy',
+            'detail': f'{total_movies} movies, {total_series} series, and {active_vips} active VIPs running smoothly.',
+            'url': '/admin/app/movies/',
+            'action': 'Open Catalog',
+        })
+
+    # Natural-language / Topic Copilot Answer
+    copilot_answer = ''
+    matches = []
+    intent = topic or q_low
+
+    if intent:
+        if any(k in intent for k in ('revenue', 'payment', 'expir', 'vip', 'subscrip', 'money', 'earn')):
+            copilot_answer = (
+                f"Total platform revenue is ₹{total_revenue:,.0f} across {Payment.objects.count()} transactions. "
+                f"Currently {active_vips} users hold active VIP plans, with {exp_count} expiring within 7 days."
+            )
+            for p in expiring_soon[:5]:
+                matches.append({
+                    'label': f"{p.user.nm} — {p.subscription.sub_name if p.subscription else 'Plan'} (ends {p.end_date})",
+                    'badge': f"₹{p.sub_price}",
+                    'url': f"/admin/app/payment/{p.pay_id}/change/",
+                })
+            if not matches:
+                for p in Payment.objects.select_related('user', 'subscription').order_by('-pay_id')[:4]:
+                    matches.append({
+                        'label': f"{p.user.nm} — ₹{p.sub_price}",
+                        'badge': str(p.end_date),
+                        'url': f"/admin/app/payment/{p.pay_id}/change/",
+                    })
+        elif any(k in intent for k in ('feedback', 'sentiment', 'review', 'complaint', 'rating')):
+            avg_txt = f"{avg_app_rating:.1f}★" if avg_app_rating else "N/A"
+            copilot_answer = f"Average App rating is {avg_txt}. Found {len(low_feedbacks)} recent <=3★ feedback entries needing triage."
+            for fb in AppFeedback.objects.select_related('user').order_by('-created_at')[:5]:
+                sender = fb.email or (fb.user.nm if fb.user else 'Anonymous')
+                matches.append({
+                    'label': f"{sender}: {fb.message[:75]}",
+                    'badge': f"{fb.rating or '-'}★",
+                    'url': f"/admin/app/appfeedback/{fb.pk}/change/",
+                })
+        elif any(k in intent for k in ('audit', 'health', 'missing', 'video', 'catalog', 'broken')):
+            copilot_answer = (
+                f"Catalog Audit: {total_movies} movies ({len(missing_videos)} missing video files), "
+                f"{total_series} web series, {total_songs} songs, and {active_sliders} active hero sliders."
+            )
+            for m in missing_videos[:5]:
+                matches.append({
+                    'label': f"{m.movie_name} (No MP4 uploaded)",
+                    'badge': 'Missing Video',
+                    'url': f"/admin/app/movies/{m.movie_id}/change/",
+                })
+        elif any(k in intent for k in ('user', 'member', 'block', 'active')):
+            copilot_answer = f"User Directory: {total_users} total users, {active_vips} active VIP subscribers, {blocked_users} blocked accounts."
+            for usr in User.objects.order_by('-login_count', '-created_at')[:5]:
+                matches.append({
+                    'label': f"{usr.nm} ({usr.email})",
+                    'badge': f"{usr.login_count} logins",
+                    'url': f"/admin/app/user/{usr.id}/change/",
+                })
+        else:
+            # Semantic / keyword search across Movies, WebSeries, Users
+            for m in Movies.objects.filter(
+                Q(movie_name__icontains=raw_q) | Q(movie_star__icontains=raw_q) | Q(movie_director__icontains=raw_q)
+            )[:3]:
+                matches.append({'label': m.movie_name, 'badge': 'Movie', 'url': f'/admin/app/movies/{m.movie_id}/change/'})
+            for ws in WebSeries.objects.filter(Q(title__icontains=raw_q))[:3]:
+                matches.append({'label': ws.title, 'badge': 'Web Series', 'url': f'/admin/app/webseries/{ws.webseries_id}/change/'})
+            for usr in User.objects.filter(Q(nm__icontains=raw_q) | Q(email__icontains=raw_q))[:3]:
+                matches.append({'label': f"{usr.nm} ({usr.email})", 'badge': 'User', 'url': f'/admin/app/user/{usr.id}/change/'})
+            copilot_answer = (
+                f"Found {len(matches)} admin records matching \"{raw_q}\"." if matches
+                else f"No direct records matched \"{raw_q}\". Try 'revenue', 'catalog audit', 'feedback', or 'users'."
+            )
+    else:
+        copilot_answer = (
+            f"Executive Brief: {total_users} users, {active_vips} active VIPs (₹{total_revenue:,.0f} revenue), "
+            f"{total_movies} movies, {total_series} series, and {total_songs} songs."
+        )
+        for m in top_movies:
+            matches.append({
+                'label': m.movie_name,
+                'badge': f"{m.fb_count} reviews",
+                'url': f"/admin/app/movies/{m.movie_id}/change/",
+            })
+
+    return JsonResponse({
+        'success': True,
+        'kpis': {
+            'total_users': total_users,
+            'active_vips': active_vips,
+            'expiring_soon': exp_count,
+            'total_revenue': round(total_revenue, 2),
+            'total_movies': total_movies,
+            'total_series': total_series,
+            'total_songs': total_songs,
+            'avg_app_rating': round(float(avg_app_rating), 1) if avg_app_rating else None,
+        },
+        'insights': insights,
+        'copilot_answer': copilot_answer,
+        'matches': matches,
+    })
 
 
 def submit_movie_feedback(request, movie_id):
@@ -1666,10 +2224,9 @@ def webseries_recommendations(request):
 
 def toggle_watchlist(request, webseries_id):
     """Add or remove web series from watchlist."""
-    if not request.session.get('is_login'):
-        return JsonResponse({'success': False, 'message': 'Please login first'})
-    
     user_id = request.session.get('user_id')
+    if not user_id and not request.session.get('is_login'):
+        return JsonResponse({'success': False, 'message': 'Please login first'})
     if not user_id:
         return JsonResponse({'success': False, 'message': 'User not found'})
     
@@ -1755,10 +2312,11 @@ def songs_list(request, language_id=None):
 
 def like_song(request, song_id):
     """Like or unlike a song."""
-    if not request.session.get('is_login'):
-        return JsonResponse({'success': False, 'message': 'Please login first'})
-    
     user_id = request.session.get('user_id')
+    if not user_id and not request.session.get('is_login'):
+        return JsonResponse({'success': False, 'message': 'Please login first'})
+    if not user_id:
+        return JsonResponse({'success': False, 'message': 'User not found'})
     song = get_object_or_404(Song, song_id=song_id)
     
     if request.method == 'POST':
@@ -1797,10 +2355,9 @@ def search_songs(request):
 
 def like_webseries(request, webseries_id):
     """Like or rate a web series."""
-    if not request.session.get('is_login'):
-        return JsonResponse({'success': False, 'message': 'Please login first'})
-    
     user_id = request.session.get('user_id')
+    if not user_id and not request.session.get('is_login'):
+        return JsonResponse({'success': False, 'message': 'Please login first'})
     if not user_id:
         return JsonResponse({'success': False, 'message': 'User not found'})
     
@@ -1854,13 +2411,13 @@ def like_webseries(request, webseries_id):
 
 def watch_episode(request, episode_id):
     """Render the episode player on GET and capture watch progress on POST."""
-    is_login = request.session.get('is_login', False)
+    user_id = request.session.get('user_id')
+    is_login = bool(request.session.get('is_login') or user_id)
     if request.method == 'GET' and not is_login:
         return redirect('login')
     if not is_login:
         return JsonResponse({'success': False, 'message': 'Please login first'})
     
-    user_id = request.session.get('user_id')
     if not user_id:
         if request.method == 'GET':
             return redirect('login')
@@ -1894,6 +2451,12 @@ def watch_episode(request, episode_id):
         video_source = episode.get_video_source()
         is_file_source = bool(episode.video_file)
         
+        next_episode = None
+        for i, ep in enumerate(episodes):
+            if ep.episode_id == episode.episode_id and i + 1 < len(episodes):
+                next_episode = episodes[i + 1]
+                break
+        
         context = {
             'webseries': webseries,
             'episode': episode,
@@ -1905,6 +2468,7 @@ def watch_episode(request, episode_id):
             'sub_plan': sub_plan,
             'has_paid': has_paid,
             'end_date': end_date,
+            'next_episode': next_episode,
         }
         return render(request, 'webseries/watch_episode.html', context)
     
@@ -1946,13 +2510,17 @@ def watch_episode(request, episode_id):
     return JsonResponse({'success': False, 'message': 'Invalid request'})
 @csrf_exempt
 def create_playlist(request):
-    if not request.session.get('is_login'):
+    user_id = request.session.get('user_id')
+    if not user_id and not request.session.get('is_login'):
+        return JsonResponse({'success': False, 'message': 'Not logged in'})
+    if not user_id:
         return JsonResponse({'success': False, 'message': 'Not logged in'})
     if request.method == 'POST':
         try:
             data = json.loads(request.body)
-            title = data.get('title')
-            user_id = request.session.get('user_id')
+            title = (data.get('title') or '').strip()
+            if not title:
+                return JsonResponse({'success': False, 'message': 'Playlist title is required'})
             user = User.objects.get(id=user_id)
             playlist = Playlist.objects.create(user=user, title=title)
             return JsonResponse({'success': True, 'id': playlist.id, 'title': playlist.title})
@@ -1962,14 +2530,17 @@ def create_playlist(request):
 
 @csrf_exempt
 def add_to_playlist(request):
-    if not request.session.get('is_login'):
+    user_id = request.session.get('user_id')
+    if not user_id and not request.session.get('is_login'):
+        return JsonResponse({'success': False, 'message': 'Not logged in'})
+    if not user_id:
         return JsonResponse({'success': False, 'message': 'Not logged in'})
     if request.method == 'POST':
         try:
             data = json.loads(request.body)
             playlist_id = data.get('playlist_id')
             song_id = data.get('song_id')
-            playlist = Playlist.objects.get(id=playlist_id)
+            playlist = Playlist.objects.get(id=playlist_id, user_id=user_id)
             song = Song.objects.get(song_id=song_id)
             
             if PlaylistSong.objects.filter(playlist=playlist, song=song).exists():
@@ -1980,3 +2551,77 @@ def add_to_playlist(request):
         except Exception as e:
             return JsonResponse({'success': False, 'message': str(e)})
     return JsonResponse({'success': False})
+
+def serve_media_range(request, path, document_root=None):
+    """
+    Custom view to serve media files with Range request support (HTTP 206 Partial Content).
+    This fixes seeking/skipping bugs in HTML5 video players during local development.
+    """
+    import os
+    import re
+    import mimetypes
+    from django.http import StreamingHttpResponse, Http404
+
+    fullpath = os.path.join(document_root, path)
+    if not os.path.exists(fullpath) or os.path.isdir(fullpath):
+        raise Http404("File not found")
+
+    filesize = os.path.getsize(fullpath)
+    content_type = 'video/mp4' # Default fallback
+    guess, _ = mimetypes.guess_type(fullpath)
+    if guess:
+        content_type = guess
+
+    range_header = request.META.get('HTTP_RANGE', '').strip()
+    range_match = re.match(r'bytes=(\d+)-(\d*)', range_header)
+
+    if range_match:
+        first_byte = int(range_match.group(1))
+        last_byte = range_match.group(2)
+        last_byte = int(last_byte) if last_byte else filesize - 1
+        if last_byte >= filesize:
+            last_byte = filesize - 1
+        length = last_byte - first_byte + 1
+
+        def file_iterator(file_path, offset, size):
+            with open(file_path, 'rb') as f:
+                f.seek(offset)
+                remaining = size
+                chunk_size = 8192 * 16 # 128KB chunks
+                while remaining > 0:
+                    to_read = min(chunk_size, remaining)
+                    data = f.read(to_read)
+                    if not data:
+                        break
+                    yield data
+                    remaining -= len(data)
+
+        response = StreamingHttpResponse(
+            file_iterator(fullpath, first_byte, length),
+            status=206,
+            content_type=content_type
+        )
+        response['Content-Range'] = f'bytes {first_byte}-{last_byte}/{filesize}'
+        response['Content-Length'] = str(length)
+    else:
+        # Serve the entire file normally
+        def file_iterator(file_path):
+            with open(file_path, 'rb') as f:
+                chunk_size = 8192 * 16
+                while True:
+                    data = f.read(chunk_size)
+                    if not data:
+                        break
+                    yield data
+
+        response = StreamingHttpResponse(
+            file_iterator(fullpath),
+            content_type=content_type
+        )
+        response['Content-Length'] = str(filesize)
+
+    response['Accept-Ranges'] = 'bytes'
+    if not content_type.startswith('video/'):
+        response['Cache-Control'] = 'public, max-age=604800'
+    return response
+
