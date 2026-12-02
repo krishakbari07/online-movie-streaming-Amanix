@@ -1,0 +1,27 @@
+databases:
+  - name: amanix-db
+    databaseName: amanix
+    user: amanix
+    plan: free
+
+services:
+  - type: web
+    name: amanix
+    runtime: python
+    rootDir: amanix
+    buildCommand: "bash build.sh"
+    startCommand: "gunicorn amanix.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120"
+    healthCheckPath: /healthz/
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.2"
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: amanix-db
+          property: connectionString
+      - key: WEB_CONCURRENCY
+        value: "2"
