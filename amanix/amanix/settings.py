@@ -128,7 +128,7 @@ if DATABASE_URL:
     import dj_database_url
     db_ssl_require = os.environ.get(
         'DB_SSL_REQUIRE',
-        'true' if '.render.com' in DATABASE_URL else 'false',
+        'true' if (IS_RENDER or '.render.com' in DATABASE_URL) else 'false',
     ).lower() in ('1', 'true', 'yes')
     DATABASES = {
         'default': dj_database_url.config(
@@ -138,13 +138,14 @@ if DATABASE_URL:
             ssl_require=db_ssl_require,
         )
     }
+elif IS_RENDER:
+    raise ImproperlyConfigured('DATABASE_URL environment variable is required for PostgreSQL in production.')
 else:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'db.sqlite3',
             'CONN_MAX_AGE': 60,
-            # krish = krish@2301
         }
     }
 
