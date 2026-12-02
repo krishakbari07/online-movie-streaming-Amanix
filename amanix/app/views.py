@@ -63,6 +63,11 @@ password = ""
 logger = logging.getLogger(__name__)
 
 
+def health_check(request):
+    """Lightweight health check endpoint for Render."""
+    return JsonResponse({'status': 'ok'})
+
+
 def _get_client_ip(request):
     """Resolve the best-effort client IP for login tracking."""
     x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
@@ -2557,12 +2562,18 @@ def serve_media_range(request, path, document_root=None):
     Custom view to serve media files with Range request support (HTTP 206 Partial Content).
     This fixes seeking/skipping bugs in HTML5 video players during local development.
     """
-    import os
-    import re
     import mimetypes
-    from django.http import StreamingHttpResponse, Http404
+    import re
+    from django.core.exceptions import SuspiciousFileOperation
+    from django.http import Http404, HttpResponse, StreamingHttpResponse
+    from django.utils._os import safe_join
 
-    fullpath = os.path.join(document_root, path)
+    root = document_root or settings.MEDIA_ROOT
+    try:
+        fullpath = safe_join(root, path)
+    except (SuspiciousFileOperation, ValueError):
+        raise Http404("Invalid media path")
+
     if not os.path.exists(fullpath) or os.path.isdir(fullpath):
         raise Http404("File not found")
 
@@ -2579,6 +2590,10 @@ def serve_media_range(request, path, document_root=None):
         first_byte = int(range_match.group(1))
         last_byte = range_match.group(2)
         last_byte = int(last_byte) if last_byte else filesize - 1
+        if first_byte >= filesize or last_byte < first_byte:
+            response = HttpResponse(status=416)
+            response['Content-Range'] = f'bytes */{filesize}'
+            return response
         if last_byte >= filesize:
             last_byte = filesize - 1
         length = last_byte - first_byte + 1

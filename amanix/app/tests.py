@@ -169,3 +169,27 @@ class AdminPanelTests(TestCase):
         qs = urllib.parse.urlencode({'created_at__gte': '2026-01-01 00:00:00+00:00'})
         res = self.client.get(reverse('admin:app_language_changelist') + '?' + qs)
         self.assertEqual(res.status_code, 200)
+
+    def test_health_check_and_public_pages_with_debug_false(self):
+        from django.test import Client
+        anon = Client()
+        with self.settings(DEBUG=False):
+            health = anon.get(reverse('health_check'))
+            self.assertEqual(health.status_code, 200)
+            self.assertEqual(health.json(), {'status': 'ok'})
+
+            for path in ['/', '/movies/', '/webseries/', '/songs/', '/about/', '/contact/', '/privacy_policy/', '/terms/', '/admin/login/']:
+                res = anon.get(path, HTTP_HOST='amanix.onrender.com', secure=True)
+                self.assertEqual(res.status_code, 200, msg=f'DEBUG=False failed on {path}')
+
+            css_res = anon.get('/static/css/admin_custom.css', HTTP_HOST='amanix.onrender.com', secure=True)
+            self.assertEqual(css_res.status_code, 200)
+
+            traversal_res = anon.get('/media/../manage.py', HTTP_HOST='amanix.onrender.com', secure=True)
+            self.assertEqual(traversal_res.status_code, 404)
+
+    def test_wsgi_application_loads(self):
+        from amanix.wsgi import application
+        self.assertIsNotNone(application)
+
+

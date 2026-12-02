@@ -4,6 +4,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 
 urlpatterns = [
+    path('healthz/', views.health_check, name='health_check'),
     path('', views.index, name='index'),
     path('login/', views.login, name='login'),
     path('register/', views.register, name='register'),
@@ -49,7 +50,7 @@ urlpatterns = [
     path('api/playlist/add_song/', views.add_to_playlist, name='add_to_playlist'),
 ]
 
-if settings.DEBUG:
+if settings.DEBUG or getattr(settings, 'SERVE_MEDIA', True):
     from django.urls import re_path
     from .views import serve_media_range
     urlpatterns += [
