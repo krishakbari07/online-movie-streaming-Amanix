@@ -192,4 +192,50 @@ class AdminPanelTests(TestCase):
         from amanix.wsgi import application
         self.assertIsNotNone(application)
 
+    def test_tigris_s3_storage_pages_with_debug_false(self):
+        import importlib
+        import os
+        from unittest.mock import patch
+        from django.conf import settings as django_settings
+        from django.test import Client
+        import amanix.settings as settings_module
+
+        env = {
+            'AWS_ACCESS_KEY_ID': 'tid_test_key',
+            'AWS_SECRET_ACCESS_KEY': 'tsec_test_secret',
+            'AWS_STORAGE_BUCKET_NAME': 'amanix-media',
+            'AWS_S3_ENDPOINT_URL': 'fly.storage.tigris.dev/',
+        }
+        try:
+            with patch.dict(os.environ, env):
+                importlib.reload(settings_module)
+                self.assertTrue(settings_module.TIGRIS_ENABLED)
+                self.assertEqual(settings_module.AWS_ACCESS_KEY_ID, 'tid_test_key')
+                self.assertEqual(settings_module.AWS_SECRET_ACCESS_KEY, 'tsec_test_secret')
+                self.assertEqual(settings_module.AWS_STORAGE_BUCKET_NAME, 'amanix-media')
+                self.assertEqual(settings_module.AWS_S3_ENDPOINT_URL, 'https://fly.storage.tigris.dev')
+                self.assertEqual(
+                    settings_module.STORAGES['default']['BACKEND'],
+                    'storages.backends.s3.S3Storage',
+                )
+        finally:
+            importlib.reload(settings_module)
+
+        anon = Client()
+        s3_storages = {
+            **django_settings.STORAGES,
+            'default': {'BACKEND': 'storages.backends.s3.S3Storage'},
+        }
+        with self.settings(
+            DEBUG=False,
+            AWS_ACCESS_KEY_ID='tid_test_key',
+            AWS_SECRET_ACCESS_KEY='tsec_test_secret',
+            AWS_STORAGE_BUCKET_NAME='amanix-media',
+            AWS_S3_ENDPOINT_URL='https://fly.storage.tigris.dev',
+            STORAGES=s3_storages,
+        ):
+            for path in ['/', '/movies/', '/webseries/', '/songs/', '/artists/', '/autocomplete/?q=Test', '/search/?q=Test', '/api/ai-concierge/?q=Test']:
+                res = anon.get(path, HTTP_HOST='online-movie-streaming-amanix.onrender.com', secure=True)
+                self.assertEqual(res.status_code, 200, msg=f'S3Storage failed on {path}')
+
 

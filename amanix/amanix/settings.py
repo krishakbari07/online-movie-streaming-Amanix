@@ -202,20 +202,28 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # Tigris Object Storage Configuration
 
+AWS_ACCESS_KEY_ID = (os.environ.get("AWS_ACCESS_KEY_ID") or "").strip() or None
+AWS_SECRET_ACCESS_KEY = (os.environ.get("AWS_SECRET_ACCESS_KEY") or "").strip() or None
+AWS_STORAGE_BUCKET_NAME = (os.environ.get("AWS_STORAGE_BUCKET_NAME") or "").strip() or None
+AWS_S3_ENDPOINT_URL = (os.environ.get("AWS_S3_ENDPOINT_URL") or "").strip().rstrip("/") or None
+if AWS_S3_ENDPOINT_URL and not AWS_S3_ENDPOINT_URL.startswith(("http://", "https://")):
+    AWS_S3_ENDPOINT_URL = f"https://{AWS_S3_ENDPOINT_URL}"
+
 TIGRIS_ENABLED = all([
-    os.environ.get("AWS_ACCESS_KEY_ID"),
-    os.environ.get("AWS_SECRET_ACCESS_KEY"),
-    os.environ.get("AWS_STORAGE_BUCKET_NAME"),
-    os.environ.get("AWS_S3_ENDPOINT_URL"),
+    AWS_ACCESS_KEY_ID,
+    AWS_SECRET_ACCESS_KEY,
+    AWS_STORAGE_BUCKET_NAME,
+    AWS_S3_ENDPOINT_URL,
 ])
 
-AWS_S3_REGION_NAME = os.environ.get("AWS_S3_REGION_NAME", "auto")
+AWS_S3_REGION_NAME = (os.environ.get("AWS_S3_REGION_NAME") or "auto").strip()
 AWS_S3_SIGNATURE_VERSION = "s3v4"
-AWS_S3_ADDRESSING_STYLE = "virtual"
+AWS_S3_ADDRESSING_STYLE = (os.environ.get("AWS_S3_ADDRESSING_STYLE") or "virtual").strip()
+AWS_S3_CUSTOM_DOMAIN = (os.environ.get("AWS_S3_CUSTOM_DOMAIN") or "").strip() or None
 
 AWS_DEFAULT_ACL = None
-AWS_QUERYSTRING_AUTH = True
-AWS_QUERYSTRING_EXPIRE = 3600
+AWS_QUERYSTRING_AUTH = os.environ.get("AWS_QUERYSTRING_AUTH", "True").lower() in ("1", "true", "yes")
+AWS_QUERYSTRING_EXPIRE = int(os.environ.get("AWS_QUERYSTRING_EXPIRE", "3600"))
 AWS_S3_FILE_OVERWRITE = False
 
 DEFAULT_FILE_STORAGE_BACKEND = (
