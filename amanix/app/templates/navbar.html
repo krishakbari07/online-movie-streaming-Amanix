@@ -55,6 +55,12 @@
             <span class="ax-badge-count" id="axWatchlistBadge">0</span>
         </button>
 
+        {% if request.user.is_authenticated and request.user.is_staff %}
+        <a href="{% url 'studio_upload' %}" class="ax-icon-btn" title="Cloud Media Studio">
+            <i class="fa-solid fa-cloud-arrow-up" style="color:var(--gold);"></i>
+        </a>
+        {% endif %}
+
         {% if not has_paid %}
         <a href="{% url 'subscription' %}" class="ax-plan-cta">
             <i class="fa-solid fa-crown"></i>
@@ -88,6 +94,16 @@
         </a>
     </div>
     <div class="mobile-actions">
+        {% if request.user.is_authenticated and request.user.is_staff %}
+        <a href="{% url 'studio_upload' %}" class="mobile-search-btn" aria-label="Cloud Upload Studio" title="Cloud Media Studio">
+            <i class="fa-solid fa-cloud-arrow-up" style="color:var(--gold);"></i>
+        </a>
+        {% endif %}
+        {% if not has_paid %}
+        <a href="{% url 'subscription' %}" class="mobile-search-btn" aria-label="VIP Plans" title="VIP Plans">
+            <i class="fa-solid fa-crown" style="color:var(--gold);"></i>
+        </a>
+        {% endif %}
         <button type="button" class="mobile-search-btn js-open-ai" aria-label="Amanix AI" style="border:none;cursor:pointer;">
             <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--gold);"></i>
         </button>
@@ -513,7 +529,17 @@
 </script>
 
 <script>
+document.documentElement.classList.add('ax-reveal-ready');
 document.addEventListener('DOMContentLoaded', () => {
+    const revealAll = () => {
+        document.querySelectorAll('.fade-in-up').forEach(el => el.classList.add('is-visible'));
+    };
+
+    if (!('IntersectionObserver' in window)) {
+        revealAll();
+        return;
+    }
+
     const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
@@ -522,19 +548,29 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }, {
-        threshold: 0.02,
-        rootMargin: '120px 0px 80px 0px'
+        threshold: 0.01,
+        rootMargin: '160px 0px 120px 0px'
     });
 
-    document.querySelectorAll('.fade-in-up').forEach(el => observer.observe(el));
+    document.querySelectorAll('.fade-in-up').forEach(el => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight + 160) {
+            el.classList.add('is-visible');
+        } else {
+            observer.observe(el);
+        }
+    });
+
+    // Safety fallback so mobile/tablet browsers never leave sections stuck at opacity 0
+    setTimeout(revealAll, 750);
 
     const mutationObserver = new MutationObserver(mutations => {
         mutations.forEach(mutation => {
             mutation.addedNodes.forEach(node => {
                 if (node.nodeType === 1 && node.classList.contains('fade-in-up')) {
-                    observer.observe(node);
+                    node.classList.add('is-visible');
                 } else if (node.nodeType === 1 && node.querySelectorAll) {
-                    node.querySelectorAll('.fade-in-up').forEach(el => observer.observe(el));
+                    node.querySelectorAll('.fade-in-up').forEach(el => el.classList.add('is-visible'));
                 }
             });
         });

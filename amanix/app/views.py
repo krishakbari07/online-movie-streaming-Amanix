@@ -13,9 +13,16 @@ from django.db import transaction
 from django.db.models import Avg, Count, F, Q, Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from django.template.loader import get_template
 from django.utils import timezone
+from .cloud_storage import (
+    ALLOWED_UPLOAD_PREFIXES,
+    generate_presigned_put_url,
+    get_storage_status,
+    is_valid_object_key,
+)
 from .models import (
     User,
     Subscription,
@@ -61,6 +68,19 @@ email = ""
 password = ""
 
 logger = logging.getLogger(__name__)
+DEFAULT_PROFILE_IMAGE = '/static/images/logo/usericon.png'
+
+
+def _resolve_profile_image(user):
+    """Return user's uploaded avatar URL or static default icon so cloud deploys never 404."""
+    if user and getattr(user, 'profile_image', None):
+        name = getattr(user.profile_image, 'name', '') or ''
+        if name and name != 'profile_pics/usericon.png':
+            try:
+                return user.profile_image.url
+            except Exception:
+                return DEFAULT_PROFILE_IMAGE
+    return DEFAULT_PROFILE_IMAGE
 
 
 def health_check(request):
@@ -156,7 +176,7 @@ def index(request):
     latest_payment = None
     sub_plan = None
     has_paid = False
-    profile_image = '/media/profile_pics/usericon.png'
+    profile_image = DEFAULT_PROFILE_IMAGE
     end_date = None
 
     categories = Categories.objects.prefetch_related('movies').all()
@@ -176,8 +196,7 @@ def index(request):
                 if latest_payment.end_date >= timezone.now().date():
                     has_paid = True
 
-            if user.profile_image:
-                profile_image = user.profile_image.url
+            profile_image = _resolve_profile_image(user)
         except User.DoesNotExist:
             user = None
 
@@ -276,7 +295,7 @@ def movies_list(request, language_id=None):
     latest_payment = None
     sub_plan = None
     has_paid = False
-    profile_image = '/media/profile_pics/usericon.png'
+    profile_image = DEFAULT_PROFILE_IMAGE
     end_date = None
 
     languages = Language.objects.filter(is_active=True).order_by('display_order', 'language_name')
@@ -302,8 +321,7 @@ def movies_list(request, language_id=None):
                 if latest_payment.end_date >= timezone.now().date():
                     has_paid = True
 
-            if user.profile_image:
-                profile_image = user.profile_image.url
+            profile_image = _resolve_profile_image(user)
         except User.DoesNotExist:
             user = None
 
@@ -390,7 +408,7 @@ def _base_nav_context(request):
     is_login = bool(request.session.get('is_login') or user_id)
     user_name = request.session.get('user_name', '')
     user_email = request.session.get('user_email')
-    profile_image = '/media/profile_pics/usericon.png'
+    profile_image = DEFAULT_PROFILE_IMAGE
     sub_plan = None
     has_paid = False
     end_date = None
@@ -402,8 +420,7 @@ def _base_nav_context(request):
                 user_name = user.nm
             if not user_email:
                 user_email = user.email
-            if user.profile_image:
-                profile_image = user.profile_image.url
+            profile_image = _resolve_profile_image(user)
             latest_payment = Payment.objects.filter(user=user).order_by('-end_date').first()
             if latest_payment and latest_payment.subscription:
                 sub_plan = latest_payment.subscription.sub_name
@@ -742,9 +759,7 @@ def movie(request, movie_id):
         if latest_payment.end_date >= timezone.now().date():
             has_paid = True
 
-    profile_image = '/media/profile_pics/usericon.png'
-    if user and user.profile_image:
-        profile_image = user.profile_image.url
+    profile_image = _resolve_profile_image(user)
 
     related_movies = Movies.objects.filter(category=movie.category).exclude(movie_id=movie.movie_id)[:8] if movie.category else Movies.objects.exclude(movie_id=movie.movie_id)[:8]
 
@@ -978,7 +993,7 @@ def search_movies(request):
         except User.DoesNotExist:
             user = None
     
-    profile_image = user.profile_image.url if user and user.profile_image else '/media/profile_pics/usericon.png'
+    profile_image = _resolve_profile_image(user)
     end_date = latest_payment.end_date if latest_payment else None
     
     # Start with all movies
@@ -1071,7 +1086,7 @@ def star_detail(request, star_id):
         except User.DoesNotExist:
             user = None
     
-    profile_image = user.profile_image.url if user and user.profile_image else '/media/profile_pics/usericon.png'
+    profile_image = _resolve_profile_image(user)
     end_date = latest_payment.end_date if latest_payment else None
     
     context = {
@@ -1747,7 +1762,7 @@ def artist_list(request):
         except User.DoesNotExist:
             pass
     
-    profile_image = user.profile_image.url if user and user.profile_image else '/media/profile_pics/usericon.png'
+    profile_image = _resolve_profile_image(user)
     
     context = {
         'artists': artists,
@@ -1788,7 +1803,7 @@ def artist_detail(request, artist_id):
         except User.DoesNotExist:
             pass
     
-    profile_image = user.profile_image.url if user and user.profile_image else '/media/profile_pics/usericon.png'
+    profile_image = _resolve_profile_image(user)
     
     # Get user subscription info
     latest_payment = None
@@ -1876,7 +1891,7 @@ def language_movies(request, language_id):
         except User.DoesNotExist:
             pass
     
-    profile_image = user.profile_image.url if user and user.profile_image else '/media/profile_pics/usericon.png'
+    profile_image = _resolve_profile_image(user)
     end_date = latest_payment.end_date if latest_payment else None
     
     # Get all languages for navigation
@@ -1918,7 +1933,7 @@ def webseries_language_list(request, language_id=None):
         except User.DoesNotExist:
             pass
     
-    profile_image = user.profile_image.url if user and user.profile_image else '/media/profile_pics/usericon.png'
+    profile_image = _resolve_profile_image(user)
     
     # Get subscription info
     latest_payment = None
@@ -1974,7 +1989,7 @@ def webseries_detail(request, webseries_id):
         except User.DoesNotExist:
             pass
     
-    profile_image = user.profile_image.url if user and user.profile_image else '/media/profile_pics/usericon.png'
+    profile_image = _resolve_profile_image(user)
     
     # Get subscription info
     latest_payment = None
@@ -2115,7 +2130,7 @@ def webseries_recommendations(request):
         except User.DoesNotExist:
             pass
     
-    profile_image = user.profile_image.url if user and user.profile_image else '/media/profile_pics/usericon.png'
+    profile_image = _resolve_profile_image(user)
     
     # Get subscription info
     latest_payment = None
@@ -2275,7 +2290,7 @@ def songs_list(request, language_id=None):
     
     # Get user info and subscription
     user = None
-    profile_image = '/media/profile_pics/usericon.png'
+    profile_image = DEFAULT_PROFILE_IMAGE
     sub_plan = None
     has_paid = False
     end_date = None
@@ -2284,8 +2299,7 @@ def songs_list(request, language_id=None):
     if user_id:
         try:
             user = User.objects.get(id=user_id)
-            if user.profile_image:
-                profile_image = user.profile_image.url
+            profile_image = _resolve_profile_image(user)
                 
             latest_payment = Payment.objects.filter(user_id=user_id).order_by('-end_date').first()
             if latest_payment and latest_payment.subscription:
@@ -2449,7 +2463,7 @@ def watch_episode(request, episode_id):
         except User.DoesNotExist:
             user = None
         
-        profile_image = user.profile_image.url if user and user.profile_image else '/media/profile_pics/usericon.png'
+        profile_image = _resolve_profile_image(user)
         sub_plan = latest_payment.subscription.sub_name if latest_payment and latest_payment.subscription else None
         end_date = latest_payment.end_date if latest_payment else None
         episodes = list(webseries.episodes.all().order_by('episode_number'))
@@ -2639,4 +2653,244 @@ def serve_media_range(request, path, document_root=None):
     if not content_type.startswith('video/'):
         response['Cache-Control'] = 'public, max-age=604800'
     return response
+
+
+# ==================== DIRECT CLOUD MEDIA UPLOAD STUDIO ====================
+
+def _is_staff_user(request):
+    return bool(getattr(request, 'user', None) and request.user.is_authenticated and request.user.is_staff)
+
+
+def studio_upload(request):
+    """Responsive Cloud Media Upload Studio for adding local movies & songs straight to cloud."""
+    if not _is_staff_user(request):
+        return redirect(f"/admin/login/?next={request.path}")
+
+    ctx = _base_nav_context(request)
+    ctx.update({
+        'categories': Categories.objects.all().order_by('cat_name'),
+        'languages': Language.objects.filter(is_active=True).order_by('display_order', 'language_name'),
+        'singers': Artist.objects.filter(category=Artist.CATEGORY_SINGER).order_by('artist_name'),
+        'storage_status': get_storage_status(),
+    })
+    return render(request, 'studio_upload.html', ctx)
+
+
+def studio_presign_upload(request):
+    """Generate presigned PUT URLs so browsers upload directly from local storage to cloud."""
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'POST required'}, status=405)
+    if not _is_staff_user(request):
+        return JsonResponse({'success': False, 'error': 'Admin authentication required.'}, status=403)
+
+    try:
+        payload = json.loads(request.body.decode('utf-8') or '{}')
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({'success': False, 'error': 'Invalid JSON payload.'}, status=400)
+
+    kind = (payload.get('kind') or '').strip()
+    filename = (payload.get('filename') or '').strip()
+    content_type = (payload.get('content_type') or 'application/octet-stream').strip()
+
+    if kind not in ALLOWED_UPLOAD_PREFIXES:
+        return JsonResponse({'success': False, 'error': 'Unsupported upload kind.'}, status=400)
+    if not filename:
+        return JsonResponse({'success': False, 'error': 'Filename is required.'}, status=400)
+
+    status = get_storage_status()
+    if status['cloud_enabled']:
+        try:
+            presigned = generate_presigned_put_url(kind, filename, content_type)
+            return JsonResponse({
+                'success': True,
+                'mode': 'presigned',
+                'provider': status['provider'],
+                **presigned,
+            })
+        except Exception as exc:
+            logger.exception('Failed to generate presigned cloud upload URL: %s', exc)
+            return JsonResponse({'success': False, 'error': f'Cloud presign failed: {exc}'}, status=500)
+
+    return JsonResponse({
+        'success': True,
+        'mode': 'direct_server',
+        'provider': status['provider'],
+    })
+
+
+def _attach_media_field(instance, field_name, kind, uploaded_file, object_key):
+    """Attach either a presigned cloud object key or an uploaded file to a model FileField."""
+    if uploaded_file is not None:
+        setattr(instance, field_name, uploaded_file)
+        return True
+    if object_key:
+        if not is_valid_object_key(kind, object_key):
+            raise ValueError(f'Invalid object key for {kind}.')
+        getattr(instance, field_name).name = object_key.lstrip('/')
+        return True
+    return False
+
+
+def studio_finalize_upload(request):
+    """Persist a Movie or Song after direct-to-cloud upload (or multipart server fallback)."""
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'POST required'}, status=405)
+    if not _is_staff_user(request):
+        return JsonResponse({'success': False, 'error': 'Admin authentication required.'}, status=403)
+
+    content_type = (request.content_type or '').lower()
+    if 'application/json' in content_type:
+        try:
+            data = json.loads(request.body.decode('utf-8') or '{}')
+        except (ValueError, UnicodeDecodeError):
+            return JsonResponse({'success': False, 'error': 'Invalid JSON body.'}, status=400)
+        get_val = lambda k, default='': (data.get(k) if data.get(k) is not None else default)
+        get_list = lambda k: data.get(k) if isinstance(data.get(k), list) else []
+    else:
+        data = request.POST
+        get_val = lambda k, default='': data.get(k, default)
+        get_list = lambda k: data.getlist(k)
+
+    media_type = str(get_val('media_type', '')).strip().lower()
+    storage_status = get_storage_status()
+
+    if media_type == 'movie':
+        movie_name = str(get_val('movie_name', '')).strip()
+        movie_description = str(get_val('movie_description', '')).strip()
+        movie_director = str(get_val('movie_director', '')).strip()
+        movie_star = str(get_val('movie_star', '')).strip()
+        movie_rating = str(get_val('movie_rating', '')).strip()
+        movie_duration = str(get_val('movie_duration', '')).strip()
+        movie_release_date = str(get_val('movie_release_date', '')).strip()
+        category_id = str(get_val('category_id', '')).strip()
+        language_id = str(get_val('language_id', '')).strip()
+
+        if not all([movie_name, movie_description, movie_director, movie_star, movie_rating, movie_duration, movie_release_date, category_id]):
+            return JsonResponse({'success': False, 'error': 'Please fill all required movie details.'}, status=400)
+
+        category = Categories.objects.filter(cat_id=category_id).first()
+        if not category:
+            return JsonResponse({'success': False, 'error': 'Selected category was not found.'}, status=400)
+
+        language = Language.objects.filter(language_id=language_id).first() if language_id else None
+
+        poster_file = request.FILES.get('movie_image')
+        poster_key = str(get_val('movie_poster_key', '')).strip()
+        if not poster_file and not poster_key:
+            return JsonResponse({'success': False, 'error': 'Movie poster image is required.'}, status=400)
+
+        backdrop_file = request.FILES.get('movie_backdrop')
+        backdrop_key = str(get_val('movie_backdrop_key', '')).strip()
+        video_file = request.FILES.get('movie_video')
+        video_key = str(get_val('movie_video_key', '')).strip()
+
+        movie_obj = Movies(
+            movie_name=movie_name,
+            movie_description=movie_description,
+            movie_director=movie_director,
+            movie_star=movie_star,
+            movie_rating=movie_rating,
+            movie_duration=movie_duration,
+            movie_release_date=movie_release_date,
+            category=category,
+            language=language,
+        )
+        try:
+            _attach_media_field(movie_obj, 'movie_image', 'movie_poster', poster_file, poster_key)
+            _attach_media_field(movie_obj, 'movie_backdrop', 'movie_backdrop', backdrop_file, backdrop_key)
+            _attach_media_field(movie_obj, 'movie_video', 'movie_video', video_file, video_key)
+        except ValueError as exc:
+            return JsonResponse({'success': False, 'error': str(exc)}, status=400)
+
+        movie_obj.save()
+        return JsonResponse({
+            'success': True,
+            'media_type': 'movie',
+            'id': movie_obj.movie_id,
+            'title': movie_obj.movie_name,
+            'url': reverse('movie', args=[movie_obj.movie_id]),
+            'storage': 'cloud' if storage_status['cloud_enabled'] else 'local',
+            'provider': storage_status['provider'],
+        })
+
+    if media_type == 'song':
+        title = str(get_val('title', '')).strip()
+        description = str(get_val('description', '')).strip()
+        duration = str(get_val('duration', '')).strip()
+        lyrics = str(get_val('lyrics', '')).strip()
+        release_date_str = str(get_val('release_date', '')).strip()
+        language_id = str(get_val('language_id', '')).strip()
+        is_featured = str(get_val('is_featured', '')).lower() in ('1', 'true', 'yes', 'on')
+
+        if not title:
+            return JsonResponse({'success': False, 'error': 'Song title is required.'}, status=400)
+
+        cover_file = request.FILES.get('cover_image')
+        cover_key = str(get_val('song_cover_key', '')).strip()
+        audio_file = request.FILES.get('audio_file')
+        audio_key = str(get_val('song_audio_key', '')).strip()
+
+        if not cover_file and not cover_key:
+            return JsonResponse({'success': False, 'error': 'Song cover image is required.'}, status=400)
+        if not audio_file and not audio_key:
+            return JsonResponse({'success': False, 'error': 'Song audio file is required.'}, status=400)
+
+        language = Language.objects.filter(language_id=language_id).first() if language_id else None
+        parsed_release_date = date.today()
+        if release_date_str:
+            try:
+                parsed_release_date = date.fromisoformat(release_date_str)
+            except ValueError:
+                return JsonResponse({'success': False, 'error': 'Invalid release date format (use YYYY-MM-DD).'}, status=400)
+
+        song_obj = Song(
+            title=title,
+            description=description,
+            language=language,
+            duration=duration,
+            lyrics=lyrics,
+            release_date=parsed_release_date,
+            is_featured=is_featured,
+        )
+        try:
+            _attach_media_field(song_obj, 'cover_image', 'song_cover', cover_file, cover_key)
+            _attach_media_field(song_obj, 'audio_file', 'song_audio', audio_file, audio_key)
+        except ValueError as exc:
+            return JsonResponse({'success': False, 'error': str(exc)}, status=400)
+
+        song_obj.save()
+
+        singer_ids = [sid for sid in get_list('singer_ids') if str(sid).strip().isdigit()]
+        selected_singers = list(Artist.objects.filter(artist_id__in=singer_ids, category=Artist.CATEGORY_SINGER))
+
+        new_singers_raw = str(get_val('new_singers', '')).strip()
+        if new_singers_raw:
+            for raw_name in new_singers_raw.split(','):
+                singer_name = raw_name.strip()
+                if not singer_name:
+                    continue
+                artist = Artist.objects.filter(artist_name__iexact=singer_name).first()
+                if not artist:
+                    artist = Artist.objects.create(
+                        artist_name=singer_name,
+                        category=Artist.CATEGORY_SINGER,
+                        artist_photo=song_obj.cover_image.name,
+                    )
+                selected_singers.append(artist)
+
+        if selected_singers:
+            song_obj.singers.set(selected_singers)
+
+        return JsonResponse({
+            'success': True,
+            'media_type': 'song',
+            'id': song_obj.song_id,
+            'title': song_obj.title,
+            'url': reverse('songs_list'),
+            'storage': 'cloud' if storage_status['cloud_enabled'] else 'local',
+            'provider': storage_status['provider'],
+        })
+
+    return JsonResponse({'success': False, 'error': 'Invalid media_type (must be movie or song).'}, status=400)
+
 

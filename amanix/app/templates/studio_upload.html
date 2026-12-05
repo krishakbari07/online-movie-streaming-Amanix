@@ -1,0 +1,683 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud Media Studio — Amanix</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    <style>
+        .studio-wrap {
+            max-width: 1120px;
+            margin: 24px auto 80px;
+            padding: 0 3vw;
+        }
+        .studio-status-banner {
+            border-radius: 22px;
+            padding: 18px 22px;
+            margin-bottom: 24px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: linear-gradient(135deg, rgba(52, 211, 153, 0.14), rgba(14, 20, 40, 0.72));
+        }
+        .studio-status-banner.is-warning {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(217, 56, 90, 0.16), rgba(14, 20, 40, 0.78));
+            border-color: rgba(240, 207, 133, 0.48);
+        }
+        .studio-tabs {
+            display: inline-flex;
+            gap: 10px;
+            padding: 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .studio-tab {
+            border: none;
+            background: transparent;
+            color: #cbd5e1;
+            padding: 10px 22px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.92rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.25s ease;
+        }
+        .studio-tab.active {
+            background: linear-gradient(135deg, #f0cf85 0%, #d49848 55%, #d9385a 100%);
+            color: #09090d;
+            box-shadow: 0 8px 22px rgba(240, 207, 133, 0.35);
+        }
+        .studio-card {
+            border-radius: 28px;
+            padding: 30px;
+        }
+        .studio-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+        .studio-full {
+            grid-column: 1 / -1;
+        }
+        .studio-field-label {
+            display: block;
+            font-size: 0.76rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--ax-gold);
+            margin-bottom: 7px;
+        }
+        .studio-input,
+        .studio-select,
+        .studio-textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.07);
+            color: #fff;
+            font-family: inherit;
+            font-size: 0.94rem;
+            outline: none;
+            transition: border-color 0.25s ease, background 0.25s ease;
+        }
+        .studio-input:focus,
+        .studio-select:focus,
+        .studio-textarea:focus {
+            border-color: var(--ax-gold);
+            background: rgba(255, 255, 255, 0.11);
+        }
+        .studio-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        .studio-file-box {
+            border: 1.5px dashed rgba(240, 207, 133, 0.36);
+            border-radius: 18px;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.04);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .studio-file-box input[type="file"] {
+            width: 100%;
+            color: #cbd5e1;
+            font-size: 0.86rem;
+        }
+        .studio-file-meta {
+            font-size: 0.78rem;
+            color: #99a6c2;
+        }
+        .studio-progress-box {
+            display: none;
+            margin-top: 20px;
+            padding: 18px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(240, 207, 133, 0.36);
+        }
+        .studio-progress-box.active {
+            display: block;
+        }
+        .studio-progress-track {
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        .studio-progress-fill {
+            width: 0%;
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #f0cf85, #d9385a);
+            transition: width 0.2s ease;
+        }
+        .studio-singers-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 8px;
+            max-height: 150px;
+            overflow-y: auto;
+            padding: 10px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        .studio-singer-opt {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 0.84rem;
+            color: #e2e8f0;
+            cursor: pointer;
+        }
+        .studio-result-box {
+            display: none;
+            margin-top: 18px;
+            padding: 16px 20px;
+            border-radius: 18px;
+            background: rgba(52, 211, 153, 0.16);
+            border: 1px solid rgba(52, 211, 153, 0.45);
+            color: #d1fae5;
+        }
+        .studio-result-box.error {
+            background: rgba(217, 56, 90, 0.18);
+            border-color: rgba(217, 56, 90, 0.5);
+            color: #fecdd3;
+        }
+        .studio-cors-note {
+            margin-top: 24px;
+            padding: 18px 22px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            font-size: 0.84rem;
+            color: #99a6c2;
+        }
+        .studio-cors-note pre {
+            margin: 10px 0 0;
+            padding: 12px;
+            border-radius: 12px;
+            background: rgba(4, 6, 13, 0.85);
+            color: #f0cf85;
+            overflow-x: auto;
+            font-size: 0.78rem;
+        }
+        @media (max-width: 768px) {
+            .studio-wrap { padding: 0 14px; margin-top: 14px; }
+            .studio-card { padding: 20px 16px; border-radius: 22px; }
+            .studio-form-grid { grid-template-columns: 1fr; gap: 14px; }
+            .studio-tabs { width: 100%; justify-content: center; }
+            .studio-tab { flex: 1; justify-content: center; padding: 10px 12px; font-size: 0.85rem; }
+        }
+    </style>
+</head>
+<body>
+    {% include 'navbar.html' %}
+
+    <div class="studio-wrap">
+        <div class="hero-header">
+            <div class="hero-header-logo">
+                <img src="{% static 'images/logo/LOGO3.png' %}" alt="Amanix">
+            </div>
+            <div class="hero-header-text">
+                <h1>Cloud Media <span>Studio</span></h1>
+                <p>Add movies and songs directly from your phone or computer local storage straight to external cloud storage (not Render's temporary disk).</p>
+            </div>
+        </div>
+
+        <div class="studio-status-banner {% if not storage_status.cloud_enabled %}is-warning{% endif %}">
+            <div>
+                <div style="font-weight:800;font-size:1rem;color:#fff;display:flex;align-items:center;gap:8px;">
+                    {% if storage_status.cloud_enabled %}
+                        <i class="fa-solid fa-cloud-arrow-up" style="color:#34d399;"></i>
+                        External Cloud Active: {{ storage_status.provider }}
+                    {% else %}
+                        <i class="fa-solid fa-triangle-exclamation" style="color:#f0cf85;"></i>
+                        {% if storage_status.is_render %}
+                            Warning: Running on Render without External Cloud Storage!
+                        {% else %}
+                            Local Disk Mode (Set Cloud Env Vars for External Cloud)
+                        {% endif %}
+                    {% endif %}
+                </div>
+                <div style="font-size:0.84rem;color:#cbd5e1;margin-top:4px;">
+                    {% if storage_status.cloud_enabled %}
+                        Bucket: <strong>{{ storage_status.bucket }}</strong>
+                        {% if storage_status.endpoint %} • Endpoint: <code>{{ storage_status.endpoint }}</code>{% endif %}
+                        — Large videos &amp; songs upload directly from your device to Cloud without touching Render's disk.
+                    {% elif storage_status.is_render %}
+                        Files saved on Render's local disk are wiped on redeploy/restart. Set <code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code>, <code>AWS_STORAGE_BUCKET_NAME</code> (and <code>AWS_S3_ENDPOINT_URL</code> for R2/Tigris) in Render Environment.
+                    {% else %}
+                        Uploads save to local <code>media/</code> during development. Add R2/Tigris/S3 credentials in <code>.env</code> to upload directly to external cloud.
+                    {% endif %}
+                </div>
+            </div>
+            <a href="{% url 'admin:index' %}" class="lg-btn" style="height:36px;min-height:36px;padding:0 16px;font-size:0.82rem;">
+                <i class="fa-solid fa-sliders"></i> Admin Panel
+            </a>
+        </div>
+
+        <div class="studio-tabs" role="tablist">
+            <button type="button" class="studio-tab active" data-target="moviePanel"><i class="fa-solid fa-film"></i> Add Movie</button>
+            <button type="button" class="studio-tab" data-target="songPanel"><i class="fa-solid fa-music"></i> Add Song</button>
+        </div>
+
+        <!-- MOVIE UPLOAD FORM -->
+        <div class="liquid-glass studio-card" id="moviePanel">
+            <form id="movieUploadForm" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="media_type" value="movie">
+                <div class="studio-form-grid">
+                    <div>
+                        <label class="studio-field-label" for="m_name">Movie Title *</label>
+                        <input class="studio-input" id="m_name" name="movie_name" required placeholder="e.g. Pushpa 2">
+                    </div>
+                    <div>
+                        <label class="studio-field-label" for="m_cat">Category *</label>
+                        <select class="studio-select" id="m_cat" name="category_id" required>
+                            <option value="">Select Category</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.cat_id }}">{{ cat.cat_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="studio-field-label" for="m_lang">Language</label>
+                        <select class="studio-select" id="m_lang" name="language_id">
+                            <option value="">Optional Language</option>
+                            {% for lang in languages %}
+                            <option value="{{ lang.language_id }}">{{ lang.language_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="studio-field-label" for="m_dir">Director *</label>
+                        <input class="studio-input" id="m_dir" name="movie_director" required placeholder="e.g. Sukumar">
+                    </div>
+                    <div>
+                        <label class="studio-field-label" for="m_star">Starring *</label>
+                        <input class="studio-input" id="m_star" name="movie_star" required placeholder="e.g. Allu Arjun, Rashmika">
+                    </div>
+                    <div>
+                        <label class="studio-field-label" for="m_rat">Rating *</label>
+                        <input class="studio-input" id="m_rat" name="movie_rating" required placeholder="e.g. 8.9">
+                    </div>
+                    <div>
+                        <label class="studio-field-label" for="m_dur">Duration *</label>
+                        <input class="studio-input" id="m_dur" name="movie_duration" required placeholder="e.g. 2h 45m">
+                    </div>
+                    <div>
+                        <label class="studio-field-label" for="m_rel">Release Year / Date *</label>
+                        <input class="studio-input" id="m_rel" name="movie_release_date" required placeholder="e.g. 2026">
+                    </div>
+                    <div class="studio-full">
+                        <label class="studio-field-label" for="m_desc">Storyline / Description *</label>
+                        <textarea class="studio-textarea" id="m_desc" name="movie_description" required placeholder="Brief movie description..."></textarea>
+                    </div>
+
+                    <div class="studio-file-box">
+                        <label class="studio-field-label" for="m_poster">Poster Image (Local Storage) *</label>
+                        <input type="file" id="m_poster" name="movie_image" accept="image/*" required>
+                        <span class="studio-file-meta" id="m_poster_meta">JPG, PNG, or WebP poster</span>
+                    </div>
+
+                    <div class="studio-file-box">
+                        <label class="studio-field-label" for="m_backdrop">Cinematic Backdrop (Optional)</label>
+                        <input type="file" id="m_backdrop" name="movie_backdrop" accept="image/*">
+                        <span class="studio-file-meta" id="m_backdrop_meta">Wide 16:9 image for detail hero</span>
+                    </div>
+
+                    <div class="studio-file-box studio-full">
+                        <label class="studio-field-label" for="m_video">Movie Video File (Local Storage) *</label>
+                        <input type="file" id="m_video" name="movie_video" accept="video/*,.mp4,.mkv,.webm,.mov" required>
+                        <span class="studio-file-meta" id="m_video_meta">Select MP4/MKV/WebM from your device — uploads straight to Cloud Storage when enabled.</span>
+                    </div>
+                </div>
+
+                <div style="margin-top:22px;display:flex;flex-wrap:wrap;gap:12px;">
+                    <button type="submit" class="lg-btn lg-btn-primary" id="movieSubmitBtn">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Upload Movie to {% if storage_status.cloud_enabled %}Cloud{% else %}Storage{% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- SONG UPLOAD FORM -->
+        <div class="liquid-glass studio-card" id="songPanel" style="display:none;">
+            <form id="songUploadForm" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="media_type" value="song">
+                <div class="studio-form-grid">
+                    <div>
+                        <label class="studio-field-label" for="s_title">Song Title *</label>
+                        <input class="studio-input" id="s_title" name="title" required placeholder="e.g. Kesariya">
+                    </div>
+                    <div>
+                        <label class="studio-field-label" for="s_lang">Language</label>
+                        <select class="studio-select" id="s_lang" name="language_id">
+                            <option value="">Optional Language</option>
+                            {% for lang in languages %}
+                            <option value="{{ lang.language_id }}">{{ lang.language_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="studio-field-label" for="s_dur">Duration</label>
+                        <input class="studio-input" id="s_dur" name="duration" placeholder="e.g. 3:45">
+                    </div>
+                    <div>
+                        <label class="studio-field-label" for="s_date">Release Date</label>
+                        <input class="studio-input" type="date" id="s_date" name="release_date">
+                    </div>
+
+                    {% if singers %}
+                    <div class="studio-full">
+                        <label class="studio-field-label">Select Singers</label>
+                        <div class="studio-singers-list">
+                            {% for singer in singers %}
+                            <label class="studio-singer-opt">
+                                <input type="checkbox" name="singer_ids" value="{{ singer.artist_id }}">
+                                <span>{{ singer.artist_name }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="studio-full">
+                        <label class="studio-field-label" for="s_new_singers">Or Add New Singer Name(s)</label>
+                        <input class="studio-input" id="s_new_singers" name="new_singers" placeholder="Comma-separated, e.g. Arijit Singh, Shreya Ghoshal">
+                    </div>
+
+                    <div class="studio-full">
+                        <label class="studio-field-label" for="s_lyrics">Lyrics (Optional)</label>
+                        <textarea class="studio-textarea" id="s_lyrics" name="lyrics" placeholder="Paste song lyrics..."></textarea>
+                    </div>
+
+                    <div class="studio-file-box">
+                        <label class="studio-field-label" for="s_cover">Cover Art (Local Storage) *</label>
+                        <input type="file" id="s_cover" name="cover_image" accept="image/*" required>
+                        <span class="studio-file-meta" id="s_cover_meta">Square cover image</span>
+                    </div>
+
+                    <div class="studio-file-box">
+                        <label class="studio-field-label" for="s_audio">Audio File (Local Storage) *</label>
+                        <input type="file" id="s_audio" name="audio_file" accept="audio/*,.mp3,.mpeg,.wav,.ogg,.aac,.flac,.m4a" required>
+                        <span class="studio-file-meta" id="s_audio_meta">MP3, MPEG, WAV, M4A, or FLAC from your device</span>
+                    </div>
+                </div>
+
+                <div style="margin-top:14px;">
+                    <label class="studio-singer-opt">
+                        <input type="checkbox" name="is_featured" value="1">
+                        <span>Feature this song on Amanix Music</span>
+                    </label>
+                </div>
+
+                <div style="margin-top:22px;display:flex;flex-wrap:wrap;gap:12px;">
+                    <button type="submit" class="lg-btn lg-btn-primary" id="songSubmitBtn">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Upload Song to {% if storage_status.cloud_enabled %}Cloud{% else %}Storage{% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="studio-progress-box" id="studioProgressBox">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700;">
+                <span id="studioProgressLabel">Preparing upload...</span>
+                <span id="studioProgressPct">0%</span>
+            </div>
+            <div class="studio-progress-track">
+                <div class="studio-progress-fill" id="studioProgressFill"></div>
+            </div>
+        </div>
+
+        <div class="studio-result-box" id="studioResultBox"></div>
+
+        {% if storage_status.cloud_enabled %}
+        <div class="studio-cors-note">
+            <strong><i class="fa-solid fa-circle-info" style="color:var(--ax-gold);"></i> Cloud Bucket CORS Tip:</strong>
+            Direct browser-to-cloud uploads require a CORS rule on your {{ storage_status.provider }} bucket allowing <code>PUT</code> and <code>GET</code> from your website origin:
+            <pre>[{ "AllowedOrigins": ["*"], "AllowedMethods": ["GET", "PUT", "HEAD"], "AllowedHeaders": ["*"], "ExposeHeaders": ["ETag"], "MaxAgeSeconds": 3600 }]</pre>
+        </div>
+        {% endif %}
+    </div>
+
+    {% include 'footer.html' %}
+
+    <script>
+    (function () {
+        const tabs = document.querySelectorAll('.studio-tab');
+        const moviePanel = document.getElementById('moviePanel');
+        const songPanel = document.getElementById('songPanel');
+        const progressBox = document.getElementById('studioProgressBox');
+        const progressLabel = document.getElementById('studioProgressLabel');
+        const progressPct = document.getElementById('studioProgressPct');
+        const progressFill = document.getElementById('studioProgressFill');
+        const resultBox = document.getElementById('studioResultBox');
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                moviePanel.style.display = tab.dataset.target === 'moviePanel' ? 'block' : 'none';
+                songPanel.style.display = tab.dataset.target === 'songPanel' ? 'block' : 'none';
+                resultBox.style.display = 'none';
+            });
+        });
+
+        function formatBytes(bytes) {
+            if (!bytes) return '0 B';
+            const units = ['B', 'KB', 'MB', 'GB'];
+            const idx = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+            return (bytes / Math.pow(1024, idx)).toFixed(idx > 1 ? 1 : 0) + ' ' + units[idx];
+        }
+
+        const fileHints = [
+            ['m_poster', 'm_poster_meta'],
+            ['m_backdrop', 'm_backdrop_meta'],
+            ['m_video', 'm_video_meta'],
+            ['s_cover', 's_cover_meta'],
+            ['s_audio', 's_audio_meta']
+        ];
+        fileHints.forEach(([inputId, metaId]) => {
+            const inp = document.getElementById(inputId);
+            const meta = document.getElementById(metaId);
+            if (!inp || !meta) return;
+            inp.addEventListener('change', () => {
+                const f = inp.files && inp.files[0];
+                if (f) meta.textContent = `Selected: ${f.name} (${formatBytes(f.size)})`;
+            });
+        });
+
+        function setProgress(pct, label) {
+            progressBox.classList.add('active');
+            progressLabel.textContent = label;
+            progressPct.textContent = `${Math.round(pct)}%`;
+            progressFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+        }
+
+        function showResult(html, isError) {
+            resultBox.style.display = 'block';
+            resultBox.className = isError ? 'studio-result-box error' : 'studio-result-box';
+            resultBox.innerHTML = html;
+        }
+
+        function putFileDirect(uploadUrl, file, contentType, onProgress) {
+            return new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                xhr.open('PUT', uploadUrl, true);
+                xhr.setRequestHeader('Content-Type', contentType || 'application/octet-stream');
+                xhr.upload.onprogress = (ev) => {
+                    if (ev.lengthComputable && typeof onProgress === 'function') {
+                        onProgress(ev.loaded, ev.total);
+                    }
+                };
+                xhr.onload = () => {
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        resolve();
+                    } else {
+                        reject(new Error(`Cloud PUT failed with HTTP ${xhr.status}`));
+                    }
+                };
+                xhr.onerror = () => reject(new Error('CORS_OR_NETWORK'));
+                xhr.send(file);
+            });
+        }
+
+        async function uploadToPresigned(csrfToken, kind, file, stepLabel, basePct, spanPct) {
+            const ct = file.type || 'application/octet-stream';
+            const presignResp = await fetch("{% url 'studio_presign_upload' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify({
+                    kind: kind,
+                    filename: file.name,
+                    content_type: ct
+                })
+            });
+            const presignData = await presignResp.json();
+            if (!presignResp.ok || !presignData.success) {
+                throw new Error(presignData.error || 'Could not initialize upload.');
+            }
+            if (presignData.mode === 'direct_server') {
+                return { mode: 'direct_server' };
+            }
+            await putFileDirect(presignData.upload_url, file, presignData.content_type, (loaded, total) => {
+                const ratio = total > 0 ? loaded / total : 0;
+                setProgress(basePct + ratio * spanPct, `${stepLabel} (${formatBytes(loaded)} / ${formatBytes(total)})`);
+            });
+            return { mode: 'presigned', key: presignData.object_key };
+        }
+
+        async function handleFormSubmit(form, fileFields, submitBtn) {
+            resultBox.style.display = 'none';
+            submitBtn.disabled = true;
+            const csrfToken = form.querySelector('[name=csrfmiddlewaretoken]').value;
+
+            try {
+                const tasks = fileFields.filter(f => {
+                    const inp = form.querySelector(`[name="${f.inputName}"]`);
+                    return inp && inp.files && inp.files[0];
+                });
+
+                const uploadedKeys = {};
+                let useServerMultipart = false;
+                const totalBytes = tasks.reduce((sum, f) => {
+                    const file = form.querySelector(`[name="${f.inputName}"]`).files[0];
+                    return sum + (file ? file.size : 0);
+                }, 0) || 1;
+
+                let doneBytes = 0;
+                for (const item of tasks) {
+                    const file = form.querySelector(`[name="${item.inputName}"]`).files[0];
+                    const basePct = (doneBytes / totalBytes) * 90;
+                    const spanPct = (file.size / totalBytes) * 90;
+                    setProgress(basePct, `Uploading ${item.label} to cloud...`);
+                    try {
+                        const res = await uploadToPresigned(csrfToken, item.kind, file, `Uploading ${item.label}`, basePct, spanPct);
+                        if (res.mode === 'direct_server') {
+                            useServerMultipart = true;
+                            break;
+                        }
+                        uploadedKeys[item.keyName] = res.key;
+                        doneBytes += file.size;
+                    } catch (err) {
+                        if (err.message === 'CORS_OR_NETWORK' && totalBytes <= 90 * 1024 * 1024) {
+                            useServerMultipart = true;
+                            break;
+                        }
+                        throw err;
+                    }
+                }
+
+                setProgress(94, 'Saving catalog entry...');
+                let finalizeResp;
+                if (useServerMultipart) {
+                    const fd = new FormData(form);
+                    finalizeResp = await new Promise((resolve, reject) => {
+                        const xhr = new XMLHttpRequest();
+                        xhr.open('POST', "{% url 'studio_finalize_upload' %}", true);
+                        xhr.setRequestHeader('X-CSRFToken', csrfToken);
+                        xhr.upload.onprogress = (ev) => {
+                            if (ev.lengthComputable) {
+                                setProgress((ev.loaded / ev.total) * 92, `Uploading files (${formatBytes(ev.loaded)} / ${formatBytes(ev.total)})...`);
+                            }
+                        };
+                        xhr.onload = () => {
+                            try {
+                                resolve({ ok: xhr.status >= 200 && xhr.status < 300, data: JSON.parse(xhr.responseText || '{}') });
+                            } catch (_) {
+                                reject(new Error(`Server returned HTTP ${xhr.status}`));
+                            }
+                        };
+                        xhr.onerror = () => reject(new Error('Network error during upload.'));
+                        xhr.send(fd);
+                    });
+                } else {
+                    const payload = {};
+                    const fd = new FormData(form);
+                    for (const [k, v] of fd.entries()) {
+                        if (v instanceof File) continue;
+                        if (k === 'singer_ids') {
+                            payload.singer_ids = payload.singer_ids || [];
+                            payload.singer_ids.push(v);
+                        } else {
+                            payload[k] = v;
+                        }
+                    }
+                    Object.assign(payload, uploadedKeys);
+                    const resp = await fetch("{% url 'studio_finalize_upload' %}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrfToken
+                        },
+                        body: JSON.stringify(payload)
+                    });
+                    finalizeResp = { ok: resp.ok, data: await resp.json() };
+                }
+
+                if (!finalizeResp.ok || !finalizeResp.data.success) {
+                    throw new Error(finalizeResp.data.error || 'Failed to save entry.');
+                }
+
+                setProgress(100, 'Upload complete!');
+                const d = finalizeResp.data;
+                showResult(
+                    `<strong><i class="fa-solid fa-circle-check"></i> Saved "${d.title}"</strong> to ${d.provider} (${d.storage.toUpperCase()}). ` +
+                    `<a href="${d.url}" style="color:#f0cf85;font-weight:800;margin-left:8px;text-decoration:underline;">View Now →</a>`,
+                    false
+                );
+                form.reset();
+            } catch (err) {
+                showResult(`<strong><i class="fa-solid fa-circle-xmark"></i> Upload Error:</strong> ${err.message}`, true);
+            } finally {
+                submitBtn.disabled = false;
+            }
+        }
+
+        const movieForm = document.getElementById('movieUploadForm');
+        if (movieForm) {
+            movieForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                handleFormSubmit(movieForm, [
+                    { inputName: 'movie_image', kind: 'movie_poster', keyName: 'movie_poster_key', label: 'Poster' },
+                    { inputName: 'movie_backdrop', kind: 'movie_backdrop', keyName: 'movie_backdrop_key', label: 'Backdrop' },
+                    { inputName: 'movie_video', kind: 'movie_video', keyName: 'movie_video_key', label: 'Movie Video' }
+                ], document.getElementById('movieSubmitBtn'));
+            });
+        }
+
+        const songForm = document.getElementById('songUploadForm');
+        if (songForm) {
+            songForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                handleFormSubmit(songForm, [
+                    { inputName: 'cover_image', kind: 'song_cover', keyName: 'song_cover_key', label: 'Cover Image' },
+                    { inputName: 'audio_file', kind: 'song_audio', keyName: 'song_audio_key', label: 'Audio Track' }
+                ], document.getElementById('songSubmitBtn'));
+            });
+        }
+    })();
+    </script>
+</body>
+</html>

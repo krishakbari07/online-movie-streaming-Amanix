@@ -18,6 +18,28 @@ from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _load_dotenv_file(env_path: Path) -> None:
+    """Load key=value pairs from a local .env file without overriding real env vars."""
+    if not env_path.is_file():
+        return
+    try:
+        for raw_line in env_path.read_text(encoding='utf-8').splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith('#') or '=' not in line:
+                continue
+            key, val = line.split('=', 1)
+            key = key.strip()
+            val = val.strip().strip('"').strip("'")
+            if key:
+                os.environ.setdefault(key, val)
+    except OSError:
+        pass
+
+
+_load_dotenv_file(BASE_DIR.parent / '.env')
+_load_dotenv_file(BASE_DIR / '.env')
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
@@ -33,7 +55,7 @@ if not SECRET_KEY:
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG', 'False' if IS_RENDER else 'True').lower() in ('1', 'true', 'yes')
 
-default_allowed_hosts = '*' if DEBUG else '.onrender.com,localhost,127.0.0.1'
+default_allowed_hosts = '.onrender.com,localhost,127.0.0.1' if (IS_RENDER and not DEBUG) else '*'
 ALLOWED_HOSTS = [
     h.strip() for h in os.environ.get('ALLOWED_HOSTS', default_allowed_hosts).split(',') if h.strip()
 ]
@@ -59,17 +81,24 @@ if os.environ.get('CSRF_TRUSTED_ORIGINS'):
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 USE_X_FORWARDED_HOST = True
 if not DEBUG:
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
-    SECURE_CONTENT_TYPE_NOSNIFF = True
     SECURE_SSL_REDIRECT = os.environ.get(
         'SECURE_SSL_REDIRECT',
         'True' if IS_RENDER else 'False',
     ).lower() in ('1', 'true', 'yes')
+    SESSION_COOKIE_SECURE = os.environ.get(
+        'SESSION_COOKIE_SECURE',
+        'True' if (IS_RENDER or SECURE_SSL_REDIRECT) else 'False',
+    ).lower() in ('1', 'true', 'yes')
+    CSRF_COOKIE_SECURE = os.environ.get(
+        'CSRF_COOKIE_SECURE',
+        'True' if (IS_RENDER or SECURE_SSL_REDIRECT) else 'False',
+    ).lower() in ('1', 'true', 'yes')
+    SECURE_CONTENT_TYPE_NOSNIFF = True
     SECURE_REDIRECT_EXEMPT = [r'^healthz/?$']
-    SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', '31536000'))
-    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-    SECURE_HSTS_PRELOAD = True
+    if IS_RENDER or SECURE_SSL_REDIRECT:
+        SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', '31536000'))
+        SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+        SECURE_HSTS_PRELOAD = True
 
 """import pymysql
 pymysql.install_as_MySQLdb()"""
@@ -200,7 +229,8 @@ STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 
-# Tigris Object Storage Configuration
+# External Cloud Object Storage Configuration (Cloudflare R2, Tigris, AWS S3, Backblaze B2, Supabase S3)
+# Media files uploaded here are stored in external cloud storage, NOT Render's ephemeral disk.
 
 AWS_ACCESS_KEY_ID = (os.environ.get("AWS_ACCESS_KEY_ID") or "").strip() or None
 AWS_SECRET_ACCESS_KEY = (os.environ.get("AWS_SECRET_ACCESS_KEY") or "").strip() or None
@@ -209,12 +239,12 @@ AWS_S3_ENDPOINT_URL = (os.environ.get("AWS_S3_ENDPOINT_URL") or "").strip().rstr
 if AWS_S3_ENDPOINT_URL and not AWS_S3_ENDPOINT_URL.startswith(("http://", "https://")):
     AWS_S3_ENDPOINT_URL = f"https://{AWS_S3_ENDPOINT_URL}"
 
-TIGRIS_ENABLED = all([
+CLOUD_STORAGE_ENABLED = all([
     AWS_ACCESS_KEY_ID,
     AWS_SECRET_ACCESS_KEY,
     AWS_STORAGE_BUCKET_NAME,
-    AWS_S3_ENDPOINT_URL,
 ])
+TIGRIS_ENABLED = CLOUD_STORAGE_ENABLED
 
 AWS_S3_REGION_NAME = (os.environ.get("AWS_S3_REGION_NAME") or "auto").strip()
 AWS_S3_SIGNATURE_VERSION = "s3v4"
@@ -222,13 +252,14 @@ AWS_S3_ADDRESSING_STYLE = (os.environ.get("AWS_S3_ADDRESSING_STYLE") or "virtual
 AWS_S3_CUSTOM_DOMAIN = (os.environ.get("AWS_S3_CUSTOM_DOMAIN") or "").strip() or None
 
 AWS_DEFAULT_ACL = None
-AWS_QUERYSTRING_AUTH = os.environ.get("AWS_QUERYSTRING_AUTH", "True").lower() in ("1", "true", "yes")
+_default_querystring_auth = "False" if AWS_S3_CUSTOM_DOMAIN else "True"
+AWS_QUERYSTRING_AUTH = os.environ.get("AWS_QUERYSTRING_AUTH", _default_querystring_auth).lower() in ("1", "true", "yes")
 AWS_QUERYSTRING_EXPIRE = int(os.environ.get("AWS_QUERYSTRING_EXPIRE", "3600"))
 AWS_S3_FILE_OVERWRITE = False
 
 DEFAULT_FILE_STORAGE_BACKEND = (
     "storages.backends.s3.S3Storage"
-    if TIGRIS_ENABLED
+    if CLOUD_STORAGE_ENABLED
     else "django.core.files.storage.FileSystemStorage"
 )
 
@@ -241,8 +272,12 @@ STORAGES = {
     },
 }
 
+# Keep large uploads streaming to temporary files rather than buffering in RAM
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024
 
-MEDIA_URL = '/media/' 
+
+MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 SERVE_MEDIA = os.environ.get('SERVE_MEDIA', 'True').lower() in ('1', 'true', 'yes')
 # Default primary key field type

@@ -48,6 +48,9 @@ urlpatterns = [
     path('songs/search/', views.search_songs, name='search_songs'),
     path('api/playlist/create/', views.create_playlist, name='create_playlist'),
     path('api/playlist/add_song/', views.add_to_playlist, name='add_to_playlist'),
+    path('studio/upload/', views.studio_upload, name='studio_upload'),
+    path('studio/api/presign/', views.studio_presign_upload, name='studio_presign_upload'),
+    path('studio/api/finalize/', views.studio_finalize_upload, name='studio_finalize_upload'),
 ]
 
 if settings.DEBUG or getattr(settings, 'SERVE_MEDIA', True):

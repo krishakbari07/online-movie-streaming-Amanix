@@ -5,7 +5,12 @@
 {% block bodyclass %}{{ block.super }} dashboard{% endblock %}
 
 {% block content_title %}
-    <span class="ax-dash-heading"><i class="fas fa-wand-magic-sparkles me-2" style="color:#f0cf85;"></i> Amanix Spatial Control Center</span>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 w-100">
+        <span class="ax-dash-heading"><i class="fas fa-wand-magic-sparkles me-2" style="color:#f0cf85;"></i> Amanix Spatial Control Center</span>
+        <a href="{% url 'studio_upload' %}" class="btn btn-sm btn-warning fw-bold px-3 rounded-pill">
+            <i class="fas fa-cloud-arrow-up me-1"></i> Direct Cloud Media Upload Studio
+        </a>
+    </div>
 {% endblock %}
 
 {% block breadcrumbs %}

@@ -531,7 +531,7 @@
             <button class="row-nav prev" onclick="this.parentElement.querySelector('.webseries-grid').scrollBy({left: -700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
             <div class="webseries-grid">
                 {% for song in recent_songs %}
-                <div class="webseries-card" onclick="window.location.href='{% url 'songs_list' %}'" style="cursor: pointer; height: 235px; min-width: 200px; max-width: 200px;">
+                <div class="webseries-card" onclick="window.location.href='{% url 'songs_list' %}'" style="cursor: pointer; height: 235px;">
                     <div class="webseries-poster">
                         <span class="webseries-badge">Audio</span>
                         <img src="{% if song.cover_image %}{{ song.cover_image.url }}{% else %}{% static 'images/logo/LOGO3.png' %}{% endif %}" alt="{{ song.title }}" loading="lazy" decoding="async">
@@ -596,7 +596,7 @@
             <button class="row-nav prev" onclick="this.parentElement.querySelector('.trending').scrollBy({left: -700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
             <div class="trending">
                 {% for event in movie_events %}
-                <div class="t-item" style="min-width: 290px; max-width: 290px; height: 220px;" {% if event.movie %}onclick="window.location.href='{% url 'movie' event.movie.movie_id %}'"{% endif %}>
+                <div class="t-item ax-event-card" {% if event.movie %}onclick="window.location.href='{% url 'movie' event.movie.movie_id %}'"{% endif %}>
                     <div class="t-item-image-wrapper">
                         {% if event.movie.movie_image %}
                         <img src="{{ event.movie.movie_image.url }}" alt="{{ event.title }}" style="filter: brightness(0.65);">
@@ -628,7 +628,7 @@
             <button class="row-nav prev" onclick="this.parentElement.querySelector('.trending').scrollBy({left: -700, behavior: 'smooth'})"><i class="fa-solid fa-chevron-left"></i></button>
             <div class="trending">
                 {% for event in webseries_events %}
-                <div class="t-item" style="min-width: 290px; max-width: 290px; height: 220px;">
+                <div class="t-item ax-event-card">
                     <div class="t-item-image-wrapper">
                         {% if event.webseries.poster %}
                         <img src="{{ event.webseries.poster.url }}" alt="{{ event.title }}" style="filter: brightness(0.65);">

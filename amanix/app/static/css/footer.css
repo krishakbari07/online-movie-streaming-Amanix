@@ -97,9 +97,12 @@
 .footer-bottom a:hover { color: #f0cf85; }
 
 @media (max-width: 900px) { .footer-container { grid-template-columns: 1fr 1fr; gap: 30px; } }
+@media (max-width: 768px) {
+    .footer { padding: 46px 20px calc(92px + env(safe-area-inset-bottom, 0px)); }
+}
 @media (max-width: 600px) {
-    .footer { padding: 46px 20px 28px; }
-    .footer-container { grid-template-columns: 1fr; gap: 28px; }
+    .footer { padding: 42px 18px calc(92px + env(safe-area-inset-bottom, 0px)); }
+    .footer-container { grid-template-columns: 1fr; gap: 26px; }
     .footer-bottom { flex-direction: column; text-align: center; }
     .footer-bottom a { margin: 0 8px; }
 }

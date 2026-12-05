@@ -33,8 +33,9 @@ body.ax-dock-pinned {
     body.nav-open,
     body.ax-dock-pinned {
         padding-left: 0 !important;
-        padding-top: 68px !important;
-        padding-bottom: 84px !important;
+        padding-top: 70px !important;
+        padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important;
+        overflow-x: hidden;
     }
 }
 
@@ -629,9 +630,9 @@ body.ax-dock-pinned {
         top: auto;
         left: 12px;
         right: 12px;
-        bottom: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
         width: calc(100% - 24px) !important;
-        height: 60px;
+        height: 58px;
         flex-direction: row;
         padding: 0 6px;
         border-radius: 999px;

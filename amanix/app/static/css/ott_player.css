@@ -671,3 +671,62 @@
     background: var(--player-primary);
     width: 100%;
 }
+
+@media (max-width: 768px) {
+    .video-wrapper {
+        border-radius: 16px !important;
+    }
+    .video-wrapper video {
+        max-height: 56vh;
+    }
+    .player-title {
+        top: 12px;
+        left: 12px;
+        font-size: 0.96rem;
+        max-width: calc(100% - 72px);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .floating-trim-btn {
+        top: 10px;
+        right: 10px;
+        width: 36px;
+        height: 36px;
+    }
+    .skip-intro-btn,
+    .next-episode-overlay {
+        bottom: 48px;
+        right: 12px;
+        height: 34px;
+        padding: 0 12px;
+        font-size: 0.76rem;
+    }
+    .clip-banner {
+        top: 10px;
+        width: calc(100% - 24px);
+        font-size: 0.78rem;
+        padding: 8px 12px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    .clip-panel {
+        padding: 14px;
+    }
+    .clip-controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .clip-time-inputs {
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
+    .clip-actions-btn-group {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+    .clip-actions-btn-group .clip-btn {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+}
